@@ -6,7 +6,10 @@ if (-not (Test-Path (Join-Path $wix 'candle.exe'))) {
   $zip = Join-Path $Root 'build\wix314.zip'
   New-Item -ItemType Directory -Force (Join-Path $Root 'build') | Out-Null
   Invoke-WebRequest -Uri 'https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314-binaries.zip' -OutFile $zip
-  Expand-Archive -Path $zip -DestinationPath $wix -Force
+  if (Test-Path $wix) { Remove-Item -LiteralPath $wix -Recurse -Force }
+  New-Item -ItemType Directory -Force $wix | Out-Null
+  tar.exe -xf $zip -C $wix
+  if ($LASTEXITCODE -ne 0) { throw 'wix extract failed' }
   Remove-Item -LiteralPath $zip -Force
 }
 $version = (Get-Content (Join-Path $Root 'package.json') -Raw | ConvertFrom-Json).version
