@@ -10,6 +10,7 @@
 - 10 tests including auto-stop-on-disconnect.
 - Non-loopback `HOST` is now refused unless `NFA_ALLOW_LAN=1` is explicitly set.
 - `user_token` encrypted at rest with Windows DPAPI (CurrentUser), lazy migration of legacy plaintext tokens.
+- Admin maintenance: prune old notifications/price history/attachments + VACUUM; read-only live-token check (`npm run live:check`).
 
 
 ## 2.0.0 — 2026-12-23

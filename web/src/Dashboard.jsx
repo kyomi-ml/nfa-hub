@@ -1510,6 +1510,19 @@ function AdminTab({ admin, refreshAll, onShutdown }) {
     }
     setBusy('');
   }
+  async function maintenance() {
+    if (!window.confirm('Удалить уведомления старше 90 дней, историю цен старше 90 дней и скриншоты старше 180 дней? Затем будет выполнен VACUUM базы.'))
+      return;
+    setBusy('maint');
+    try {
+      const r = await post('/api/admin/maintenance', {});
+      setMsg('Очищено: уведомлений ' + r.deleted.notifications + ', истории цен ' + r.deleted.priceHistory + ', вложений ' + r.deleted.attachments);
+      await refreshAll();
+    } catch (e) {
+      setMsg('Ошибка: ' + e.message);
+    }
+    setBusy('');
+  }
   async function checkUpdate() {
     setBusy('update');
     try {
@@ -1649,6 +1662,9 @@ function AdminTab({ admin, refreshAll, onShutdown }) {
           </button>
           <button className="btn" disabled={busy === 'update'} onClick={checkUpdate}>
             {busy === 'update' ? 'Проверяю…' : 'Проверить обновления'}
+          </button>
+          <button className="btn" disabled={busy === 'maint'} onClick={maintenance}>
+            {busy === 'maint' ? 'Чищу…' : 'Очистить старые данные'}
           </button>
         </div>
         {backups.length === 0 ? (

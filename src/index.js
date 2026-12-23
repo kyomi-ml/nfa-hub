@@ -723,6 +723,20 @@ async function handleApi(req, res, url) {
     if (!isAdmin(user)) return fail(res, 403, 'forbidden', 'Только для администратора');
     return sendJson(res, 200, { logs: runtime.logs.slice(-200) });
   }
+  if (method === 'POST' && p === '/api/admin/maintenance') {
+    if (!isAdmin(user)) return fail(res, 403, 'forbidden', 'Только для администратора');
+    const now = Date.now();
+    const n1 = db.prepare('DELETE FROM notifications WHERE created_at < ?').run(now - 90 * 86400_000).changes;
+    const n2 = db.prepare('DELETE FROM price_history WHERE ts < ?').run(now - 90 * 86400_000).changes;
+    const n3 = db.prepare('DELETE FROM order_attachments WHERE created_at < ?').run(now - 180 * 86400_000).changes;
+    try {
+      db.exec('VACUUM');
+    } catch {
+      /* ignore busy */
+    }
+    logLine('[maintenance] prune notifications=' + n1 + ' price_history=' + n2 + ' attachments=' + n3);
+    return sendJson(res, 200, { ok: true, deleted: { notifications: n1, priceHistory: n2, attachments: n3 } });
+  }
   if (method === 'GET' && p === '/api/admin/backups') {
     if (!isAdmin(user)) return fail(res, 403, 'forbidden', 'Только для администратора');
     return sendJson(res, 200, { backups: listBackups() });

@@ -18,7 +18,8 @@
     "format": "prettier --write \"src/**/*.js\" \"test/**/*.js\" \"web/src/**/*.{js,jsx,tsx}\" \"*.md\" \"*.json\" \"*.js\"",
     "format:check": "prettier --check \"src/**/*.js\" \"test/**/*.js\" \"web/src/**/*.{js,jsx,tsx}\" \"*.md\" \"*.json\" \"*.js\"",
     "build:msi": "powershell -ExecutionPolicy Bypass -File scripts/build-msi.ps1",
-    "build:all": "npm run web:build && npm run build:exe && npm run build:msi"
+    "build:all": "npm run web:build && npm run build:exe && npm run build:msi",
+    "live:check": "node scripts/live-check.mjs"
   },
   "dependencies": {
     "@ui-sdk/core": "^0.1.0-beta.13",
