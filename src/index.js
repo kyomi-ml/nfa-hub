@@ -36,7 +36,7 @@ function semverNewer(a, b) {
   return false;
 }
 async function checkForUpdates() {
-  const repo = String(process.env.NFA_UPDATE_REPO || '').trim();
+  const repo = String(process.env.NFA_UPDATE_REPO || 'kyomi-ml/nfa-hub').trim();
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return { ok: false, error: 'not_configured', message: 'Укажи NFA_UPDATE_REPO=owner/repo в .env' };
   try {
     const r = await fetch('https://api.github.com/repos/' + repo + '/releases/latest', {
