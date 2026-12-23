@@ -1,4 +1,5 @@
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
 $Root = Split-Path -Parent $PSScriptRoot
 $wix = Join-Path $Root 'build\wix314'
 if (-not (Test-Path (Join-Path $wix 'candle.exe'))) {
