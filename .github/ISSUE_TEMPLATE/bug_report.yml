@@ -1,0 +1,21 @@
+name: Bug report
+description: Что-то сломалось или ведёт себя странно
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Что произошло
+      description: Опиши шаги, ожидаемое и фактическое поведение
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Версия
+      description: Низ футера или Админка → версия
+  - type: textarea
+    id: logs
+    attributes:
+      label: Логи/скриншот
+      description: Без user_token и других секретов

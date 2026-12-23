@@ -1,0 +1,40 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run web:build
+      - run: npm run build:exe
+      - name: Optional code signing
+        if: ${{ secrets.WINDOWS_CERT_PFX_BASE64 != '' }}
+        shell: pwsh
+        env:
+          WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: pwsh -ExecutionPolicy Bypass -File scripts/sign.ps1
+      - name: Package and checksums
+        shell: pwsh
+        run: |
+          tar.exe -a -c -f nfa-hub-local.zip --exclude node_modules --exclude .npm-cache --exclude data --exclude data-local --exclude .env --exclude build --exclude '*.log' .
+          Get-FileHash NFA-Hub.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  NFA-Hub.exe" } | Set-Content SHA256SUMS.txt -Encoding ascii
+          Get-FileHash nfa-hub-local.zip -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  nfa-hub-local.zip" } | Add-Content SHA256SUMS.txt -Encoding ascii
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            NFA-Hub.exe
+            nfa-hub-local.zip
+            SHA256SUMS.txt
