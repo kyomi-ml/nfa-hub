@@ -1675,6 +1675,9 @@ function AdminTab({ admin, refreshAll, onShutdown }) {
         <div className="panel-title">
           <h2>Логи</h2>
           <span className="chip muted">последние {admin.logs?.length || 0}</span>
+          <a className="linkish text-xs" href="/api/admin/logs/download">
+            скачать
+          </a>
         </div>
         <pre className="logs">{admin.logs?.slice(-60).join('\n') || 'логов пока нет'}</pre>
       </GlassCard>

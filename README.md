@@ -179,3 +179,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-portable.ps1   # dist\NFA
 ## Обновления
 
 В админке есть кнопка «Проверить обновления». Она работает, если в `.env` указан `NFA_UPDATE_REPO=owner/repo` (репозиторий на GitHub). Автоустановки нет: новый exe скачивается из Releases вручную. Версия видна в футере и в Админке.
+
+## Установка (ярлыки)
+
+Портативный exe можно запускать сразу. Для ярлыков в меню «Пуск» и на рабочем столе: `powershell -ExecutionPolicy Bypass -File scripts\install.ps1` (из папки проекта после `npm run build:exe`). Удалить ярлыки/программу — `scripts\uninstall.ps1`; данные и настройки остаются.
