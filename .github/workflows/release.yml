@@ -29,15 +29,12 @@ jobs:
         shell: pwsh
         run: |
           tar.exe -a -c -f nfa-hub-local.zip --exclude node_modules --exclude .npm-cache --exclude data --exclude data-local --exclude .env --exclude build --exclude '.git' --exclude '.demo-data' --exclude '.demo-config' --exclude '*.log' .
-          Get-ChildItem dist\*.exe, dist\*.msi | ForEach-Object { Get-FileHash $_.FullName -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $($_.Path | Split-Path -Leaf)" } } | Set-Content SHA256SUMS.txt -Encoding ascii
+          Get-ChildItem dist\*.msi | ForEach-Object { Get-FileHash $_.FullName -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $($_.Path | Split-Path -Leaf)" } } | Set-Content SHA256SUMS.txt -Encoding ascii
           Get-FileHash nfa-hub-local.zip -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  nfa-hub-local.zip" } | Add-Content SHA256SUMS.txt -Encoding ascii
       - uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
           files: |
-            dist/NFA-Hub.exe
-            dist/NFA-Hub-App.exe
-            dist/NFA-Hub-tray.exe
             dist/*.msi
             nfa-hub-local.zip
             SHA256SUMS.txt
