@@ -19,7 +19,6 @@ jobs:
       - run: npm run web:build
       - run: npm run build:exe
       - name: Optional code signing
-        if: ${{ secrets.WINDOWS_CERT_PFX_BASE64 != '' }}
         shell: pwsh
         env:
           WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
