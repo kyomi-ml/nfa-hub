@@ -60,6 +60,9 @@ export const config = {
   staticDir: path.join(ROOT, 'web', 'dist'),
   isProd: process.env.NODE_ENV === 'production',
   openBrowser: process.env.OPEN_BROWSER !== '0',
+  autoStopOnTabClose: process.env.AUTO_STOP_ON_TAB_CLOSE !== '0',
+  autoStopGraceMs: num('AUTO_STOP_GRACE_MS', 8000),
+  allowLan: process.env.NFA_ALLOW_LAN === '1',
 };
 
 export function validTz(tz) {

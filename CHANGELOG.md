@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.0 — 2026-12-23
+
+### Added
+- Per-user MSI installer (`dist/NFA-Hub-2.1.0.msi`) with Start Menu shortcuts and uninstall.
+- `NFA-Hub-App.exe`: opens the UI as a separate Edge/Chrome `--app` window (no tabs/address bar).
+- `NFA-Hub.exe --app` app-mode implementation and tray auto-exit when the server stops.
+- Auto-shutdown after the last browser tab/window closes (SSE disconnect + 8 s grace; `AUTO_STOP_ON_TAB_CLOSE=0` disables).
+- 10 tests including auto-stop-on-disconnect.
+- Non-loopback `HOST` is now refused unless `NFA_ALLOW_LAN=1` is explicitly set.
+- `user_token` encrypted at rest with Windows DPAPI (CurrentUser), lazy migration of legacy plaintext tokens.
+
+
 ## 2.0.0 — 2026-12-23
 
 ### Added

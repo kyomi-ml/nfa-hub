@@ -30,7 +30,7 @@
 - The server has no authentication by design and must stay on `127.0.0.1`.
 - Non-GET requests with a foreign `Origin` are rejected; CSP, `X-Frame-Options: DENY`, `nosniff`, `no-referrer` headers are set globally.
 - Uploads are limited to 5–6 MB and image MIME types; attachment access is checked against the order owner.
-- `user_token` is stored in plaintext SQLite. Do not share `data` or sessions; use a separate Windows account for isolation if needed.
+- `user_token` is encrypted at rest with Windows DPAPI (CurrentUser scope); plaintext legacy values are migrated lazily. On another Windows account/machine they cannot be decrypted. Do not share `data`.
 - `%APPDATA%\NFAHub\.env` is read at startup; an old `.env` next to the app is migrated automatically.
 
 ## Public API (local)

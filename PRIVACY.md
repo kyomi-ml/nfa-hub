@@ -17,4 +17,4 @@ NFA Hub is a local application. It has no analytics, no telemetry and no account
 Stop NFA Hub and delete the `data` folder; delete `%APPDATA%\NFAHub\.env` to reset settings. Backups are inside `data/backups`.
 
 ## Secrets
-`user_token` is stored without extra encryption. Do not share the SQLite file, backups or logs; do not expose the server beyond `127.0.0.1`.
+`user_token` is encrypted with Windows DPAPI (CurrentUser scope) before it is stored in SQLite. On another Windows account/machine these tokens cannot be decrypted. Do not share the SQLite file, backups or logs; do not expose the server beyond `127.0.0.1`.

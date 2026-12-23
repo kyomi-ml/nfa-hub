@@ -22,6 +22,9 @@ $tray = Join-Path $OutDir 'NFA-Hub-tray.exe'
 & $csc /nologo /target:winexe /out:$tray /win32icon:"$(Join-Path $Root 'assets\app.ico')" /r:System.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll (Join-Path $PSScriptRoot 'tray-launcher.cs')
 if ($LASTEXITCODE -ne 0) { throw 'tray csc failed' }
 Copy-Item $tray (Join-Path $Stage 'NFA-Hub-tray.exe')
+$app = Join-Path $OutDir 'NFA-Hub-App.exe'
+& $csc /nologo /target:winexe /out:$app /win32icon:"$(Join-Path $Root 'assets\app.ico')" /r:System.dll /r:System.Windows.Forms.dll (Join-Path $PSScriptRoot 'app-launcher.cs')
+if ($LASTEXITCODE -ne 0) { throw 'app launcher csc failed' }
 if (Test-Path $Zip) { Remove-Item -LiteralPath $Zip -Force }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [System.IO.Compression.ZipFile]::CreateFromDirectory($Stage, $Zip, [System.IO.Compression.CompressionLevel]::Optimal, $false)
