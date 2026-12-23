@@ -1,0 +1,41 @@
+{
+  "name": "nfa-hub",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "NFA Hub — локальный дашборд и сканер каталога nfaaccounts.com",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node src/index.js",
+    "web:build": "vite build --config web/vite.config.js",
+    "test": "node --test",
+    "check": "node scripts/lint.mjs && npm test && npm run web:build",
+    "lint": "eslint \"src/**/*.js\" \"test/**/*.js\" web/vite.config.js eslint.config.js",
+    "build:exe": "powershell -ExecutionPolicy Bypass -File scripts/build-portable.ps1",
+    "format": "prettier --write \"src/**/*.js\" \"test/**/*.js\" \"web/src/**/*.{js,jsx,tsx}\" \"*.md\" \"*.json\" \"*.js\"",
+    "format:check": "prettier --check \"src/**/*.js\" \"test/**/*.js\" \"web/src/**/*.{js,jsx,tsx}\" \"*.md\" \"*.json\" \"*.js\""
+  },
+  "dependencies": {
+    "@ui-sdk/core": "^0.1.0-beta.13",
+    "@ui-sdk/react": "^0.1.0-beta.13",
+    "class-variance-authority": "^0.7.1",
+    "radix-ui": "^1.9.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-react": "^6.3.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.4"
+  },
+  "license": "MIT"
+}
