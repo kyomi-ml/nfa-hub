@@ -1,7 +1,7 @@
 {
   "name": "nfa-hub",
   "version": "2.0.0",
-  "private": true,
+  "private": false,
   "type": "module",
   "description": "NFA Hub — локальный дашборд и сканер каталога nfaaccounts.com",
   "engines": {
@@ -37,5 +37,14 @@
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.4"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kyomi-ml/nfa-hub.git"
+  },
+  "homepage": "https://github.com/kyomi-ml/nfa-hub#readme",
+  "bugs": {
+    "url": "https://github.com/kyomi-ml/nfa-hub/issues"
+  },
+  "author": "Kyomi"
 }

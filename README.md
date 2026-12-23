@@ -1,6 +1,6 @@
 # NFA Hub — локальный запуск
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Node](https://img.shields.io/badge/node-%3E%3D24-3c873a?logo=node.js&logoColor=white)](https://nodejs.org) [![Windows](https://img.shields.io/badge/platform-Windows-0078d4?logo=windows)](https://www.microsoft.com/windows)
+[![CI](https://github.com/kyomi-ml/nfa-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/kyomi-ml/nfa-hub/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/kyomi-ml/nfa-hub?sort=semver)](https://github.com/kyomi-ml/nfa-hub/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Node](https://img.shields.io/badge/node-%3E%3D24-3c873a?logo=node.js&logoColor=white)](https://nodejs.org) [![Windows](https://img.shields.io/badge/platform-Windows-0078d4?logo=windows)](https://www.microsoft.com/windows)
 
 [English](README.en.md) · [Архитектура](docs/ARCHITECTURE.md) · [FAQ](docs/FAQ.md) · [Безопасность](SECURITY.md) · [Участие](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Privacy](PRIVACY.md)
 
@@ -9,6 +9,8 @@
 Локальный веб-портал и фоновый сканер каталога nfaaccounts.com. Работает на Windows-ПК, открывается в браузере на `http://127.0.0.1:3000`. Сервера, домена, Docker и Telegram-бота нет: вход не требуется, создаётся один локальный профиль.
 
 ## Скриншоты
+
+<p align="center"><img src="docs/screenshots/matches.png" alt="NFA Hub — подходящие аккаунты" width="900" /></p>
 
 ![Первичная настройка](docs/screenshots/onboarding.png)
 
@@ -183,3 +185,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-portable.ps1   # dist\NFA
 ## Установка (ярлыки)
 
 Портативный exe можно запускать сразу. Для ярлыков в меню «Пуск» и на рабочем столе: `powershell -ExecutionPolicy Bypass -File scripts\install.ps1` (из папки проекта после `npm run build:exe`). Удалить ярлыки/программу — `scripts\uninstall.ps1`; данные и настройки остаются.
+
+## GitHub
+
+Репозиторий: https://github.com/kyomi-ml/nfa-hub. Issues и Releases — там же. CI запускается на каждый push/PR; публикация build — по тегу `v*`.
