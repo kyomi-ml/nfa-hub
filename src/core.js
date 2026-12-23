@@ -5,6 +5,7 @@ import { getRates } from './rates.js';
 import * as site from './site.js';
 import { normalizeFilters, matchCatalog, derive, viewAccount, rankBuyers, DEFAULT_FILTERS } from './filters.js';
 import { emitEvent } from './events.js';
+import { protectToken, revealToken, isProtectedToken } from './secrets.js';
 import { addNotification } from './notifications.js';
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -368,7 +369,18 @@ export function checkWatchlist(log = () => {}) {
 
 // ---------------- NFA-аккаунты пользователя ----------------
 export function listNfaAccounts(userId) {
-  return db.prepare('SELECT * FROM nfa_accounts WHERE user_id = ? ORDER BY priority ASC, id ASC').all(userId);
+  const rows = db.prepare('SELECT * FROM nfa_accounts WHERE user_id = ? ORDER BY priority ASC, id ASC').all(userId);
+  return rows.map((r) => {
+    const plain = revealToken(r.token);
+    if (plain && !isProtectedToken(r.token)) {
+      try {
+        db.prepare('UPDATE nfa_accounts SET token = ? WHERE id = ?').run(protectToken(plain), r.id);
+      } catch {
+        /* ignore */
+      }
+    }
+    return { ...r, token: plain };
+  });
 }
 export function publicAccount(a) {
   const { token, ...rest } = a;
@@ -405,7 +417,8 @@ export async function refreshNfaAccounts(userId, { log = () => {} } = {}) {
 export async function addNfaAccount(userId, rawToken) {
   const token = String(rawToken || '').trim();
   if (!token || token.length < 20 || /\s/.test(token)) throw new Error('Похоже, это не user_token. Скопируйте значение user_token из localStorage сайта.');
-  const other = db.prepare('SELECT id, user_id FROM nfa_accounts WHERE token = ?').get(token);
+  const allRows = db.prepare('SELECT id, user_id, token FROM nfa_accounts').all();
+  const other = allRows.find((r) => revealToken(r.token) === token);
   if (other && other.user_id !== userId) throw new Error('Этот NFA-аккаунт уже привязан к другому профилю.');
   const me = await site.userMe(token); // бросит SiteError(401) если токен неверный
   const username = siteUsername(me) || 'NFA-аккаунт';
@@ -419,13 +432,15 @@ export async function addNfaAccount(userId, rawToken) {
       Date.now(),
       other.id
     );
-    return db.prepare('SELECT * FROM nfa_accounts WHERE id = ?').get(other.id);
+    const recExisting = db.prepare('SELECT * FROM nfa_accounts WHERE id = ?').get(other.id);
+    return { ...recExisting, token };
   }
   const info = db
     .prepare('INSERT INTO nfa_accounts (user_id, token, site_username, site_email, balance, priority, added_at, last_check_at) VALUES (?,?,?,?,?,?,?,?)')
-    .run(userId, token, username, email, balance, 100, Date.now(), Date.now());
+    .run(userId, protectToken(token), username, email, balance, 100, Date.now(), Date.now());
   emitEvent('accounts', { userId });
-  return db.prepare('SELECT * FROM nfa_accounts WHERE id = ?').get(Number(info.lastInsertRowid));
+  const rec = db.prepare('SELECT * FROM nfa_accounts WHERE id = ?').get(Number(info.lastInsertRowid));
+  return { ...rec, token };
 }
 
 export async function updateNfaAccountToken(userId, id, rawToken) {
@@ -433,26 +448,29 @@ export async function updateNfaAccountToken(userId, id, rawToken) {
   if (!row) throw new Error('Аккаунт не найден');
   const token = String(rawToken || '').trim();
   if (!token || token.length < 20 || /\s/.test(token)) throw new Error('Похоже, это не user_token.');
-  const other = db.prepare('SELECT id, user_id FROM nfa_accounts WHERE token = ?').get(token);
+  const allRows = db.prepare('SELECT id, user_id, token FROM nfa_accounts').all();
+  const other = allRows.find((r) => Number(r.id) !== Number(id) && revealToken(r.token) === token);
   if (other && other.user_id !== userId) throw new Error('Этот токен уже привязан к другому профилю.');
   const me = await site.userMe(token);
   db.prepare(
     "UPDATE nfa_accounts SET token = ?, site_username = ?, site_email = ?, balance = ?, token_invalid = 0, last_error = '', last_check_at = ? WHERE id = ?"
   ).run(
-    token,
+    protectToken(token),
     siteUsername(me) || row.site_username || 'NFA-аккаунт',
     String(me?.email || row.site_email || ''),
     Number(me?.balance ?? 0) || 0,
     Date.now(),
     id
   );
-  return db.prepare('SELECT * FROM nfa_accounts WHERE id = ?').get(id);
+  const rec = db.prepare('SELECT * FROM nfa_accounts WHERE id = ?').get(id);
+  return { ...rec, token };
 }
 
 export function updateNfaAccountPriority(userId, id, priority) {
   const p = Math.max(1, Math.min(999, Math.round(Number(priority) || 100)));
   db.prepare('UPDATE nfa_accounts SET priority = ? WHERE id = ? AND user_id = ?').run(p, Number(id), userId);
-  return db.prepare('SELECT * FROM nfa_accounts WHERE id = ? AND user_id = ?').get(Number(id), userId) || null;
+  const r = db.prepare('SELECT * FROM nfa_accounts WHERE id = ? AND user_id = ?').get(Number(id), userId) || null;
+  return r ? { ...r, token: revealToken(r.token) } : null;
 }
 export function removeNfaAccount(userId, id) {
   const r = db.prepare('DELETE FROM nfa_accounts WHERE id = ? AND user_id = ?').run(Number(id), userId);
@@ -842,7 +860,7 @@ export async function refreshOneOrder(userId, orderItemId) {
     .get(Number(orderItemId), userId);
   if (!row) return { ok: false, error: 'Позиция заказа не найдена.' };
   try {
-    const detail = await site.getOrderDetail(row.token, row.order_id);
+    const detail = await site.getOrderDetail(revealToken(row.token), row.order_id);
     upsertOrderForApi(userId, row.nfa_account_id, { id: row.order_id }, detail);
     checkWarrantyAlerts(userId);
     notifyOrderUpdates(userId);
@@ -869,7 +887,7 @@ export async function getReplacementCandidates(userId, orderItemId, search = '')
     .get(Number(orderItemId), userId);
   if (!row) return { ok: false, error: 'Позиция заказа не найдена.' };
   try {
-    const res = await site.replacementCandidates(row.token, row.item_id, search);
+    const res = await site.replacementCandidates(revealToken(row.token), row.item_id, search);
     return { ok: true, candidates: normalizeCandidates(res), raw: res };
   } catch (e) {
     return { ok: false, error: e.message || 'Не удалось получить кандидатов' };
@@ -881,7 +899,7 @@ export async function performReplacement(userId, orderItemId, accountId, note = 
     .get(Number(orderItemId), userId);
   if (!row) return { ok: false, error: 'Позиция заказа не найдена.' };
   try {
-    const res = await site.replaceOrderItem(row.token, row.item_id, Number(accountId), note);
+    const res = await site.replaceOrderItem(revealToken(row.token), row.item_id, Number(accountId), note);
     addNotification('order', 'Замена запрошена: позиция #' + row.item_id, 'Заказ #' + row.order_id + '. Замена отправлена на сайт.', { orderItemId: row.id });
     try {
       await refreshOneOrder(userId, row.id);
@@ -941,7 +959,7 @@ export async function performRefund(userId, orderItemId) {
   if (row.refunded_at) return { ok: false, error: 'Возврат уже оформлен.' };
   const now = Date.now();
   try {
-    const res = await site.refundOrderItem(row.token, row.item_id);
+    const res = await site.refundOrderItem(revealToken(row.token), row.item_id);
     db.prepare('INSERT INTO refund_requests (user_id, nfa_account_id, order_id, item_id, status, created_at, updated_at, error) VALUES (?,?,?,?,?,?,?,?)').run(
       userId,
       row.nfa_account_id,

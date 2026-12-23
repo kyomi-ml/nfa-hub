@@ -171,6 +171,40 @@ setInterval(() => {
   }
 }, 20_000).unref?.();
 
+let sseIdleTimer = null;
+let sawSse = false;
+let shuttingDown = false;
+function initiateShutdown(reason = 'api') {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  try {
+    fs.writeFileSync(path.join(config.root, '.stop'), '1');
+  } catch {
+    /* ignore */
+  }
+  logLine('[shutdown] ' + reason);
+  setTimeout(() => {
+    try {
+      server.close();
+    } catch {
+      /* ignore */
+    }
+    process.exit(0);
+  }, 200);
+}
+function armSseIdleShutdown() {
+  if (!config.autoStopOnTabClose) return;
+  if (sseIdleTimer) clearTimeout(sseIdleTimer);
+  sseIdleTimer = setTimeout(() => {
+    sseIdleTimer = null;
+    if (sawSse && sseClients.size === 0) {
+      logLine('[auto] Все вкладки закрыты — останавливаю сервер.');
+      initiateShutdown('last-tab-closed');
+    }
+  }, config.autoStopGraceMs);
+  sseIdleTimer.unref?.();
+}
+
 function countNewSince(ms) {
   return db.prepare('SELECT COUNT(*) AS n FROM catalog WHERE added_at > 0 AND added_at >= ?').get(Date.now() - ms).n;
 }
@@ -347,7 +381,15 @@ async function handleApi(req, res, url) {
     res.write(': connected\n\n');
     const c = { res, userId: user.id, isAdmin: isAdmin(user) };
     sseClients.add(c);
-    req.on('close', () => sseClients.delete(c));
+    sawSse = true;
+    if (sseIdleTimer) {
+      clearTimeout(sseIdleTimer);
+      sseIdleTimer = null;
+    }
+    req.on('close', () => {
+      sseClients.delete(c);
+      if (sawSse && sseClients.size === 0) armSseIdleShutdown();
+    });
     return;
   }
   if (method === 'POST' && p === '/api/onboarding') {
@@ -599,20 +641,8 @@ async function handleApi(req, res, url) {
   }
   if (method === 'POST' && p === '/api/shutdown') {
     if (!isAdmin(user)) return fail(res, 403, 'forbidden', 'Только для администратора');
-    try {
-      fs.writeFileSync(path.join(config.root, '.stop'), '1');
-    } catch {
-      /* ignore */
-    }
     sendJson(res, 200, { ok: true, shutdown: true });
-    setTimeout(() => {
-      try {
-        server.close();
-      } catch {
-        /* ignore */
-      }
-      process.exit(0);
-    }, 200);
+    setTimeout(() => initiateShutdown('api'), 50);
     return;
   }
   if (method === 'POST' && p === '/api/buy/preview') {
@@ -1015,6 +1045,11 @@ function openBrowser(url) {
 }
 
 async function main() {
+  if (!['127.0.0.1', 'localhost', '::1'].includes(config.host) && !config.allowLan) {
+    logLine('ОТКАЗ: HOST=' + config.host + ' не loopback, а авторизации нет. Установи HOST=127.0.0.1 или явно NFA_ALLOW_LAN=1 (на свой риск).');
+    process.exitCode = 1;
+    return;
+  }
   initRatesFromDb();
   if (process.env.NFA_DISABLE_NETWORK !== '1') await loadRates().catch((e) => logLine('[rates] ' + e.message));
   localUser();

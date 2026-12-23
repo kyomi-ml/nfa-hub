@@ -12,6 +12,7 @@ static class Program
     private static string baseUrl = "http://127.0.0.1:3000";
     private static string mainExe = "";
     private static int lastId = -1;
+    private static int failCount = 0;
     private static NotifyIcon tray;
     private static System.Windows.Forms.Timer poll;
 
@@ -80,8 +81,16 @@ static class Program
                 }
                 lastId = latest;
             }
+            failCount = 0;
         }
-        catch { /* сервер ещё не запущен или остановлен */ }
+        catch {
+            failCount += 1;
+            if (failCount >= 6)
+            {
+                try { tray.Visible = false; } catch { }
+                Application.Exit();
+            }
+        }
     }
 
     private static void Show(string title, string body)

@@ -12,7 +12,7 @@ static class Program
     private static string appDir;
 
     [STAThread]
-    static int Main()
+    static int Main(string[] args)
     {
         try
         {
@@ -36,7 +36,8 @@ static class Program
                 for (int i = 0; i < 120 && !IsPortOpen(); i++) Thread.Sleep(250);
             }
             StartTray();
-            Process.Start(new ProcessStartInfo("http://127.0.0.1:" + Port) { UseShellExecute = true });
+            if (args.Length > 0 && (args[0] == "--app" || args[0] == "--app-mode")) StartAppWindow();
+            else Process.Start(new ProcessStartInfo("http://127.0.0.1:" + Port) { UseShellExecute = true });
             return 0;
         }
         catch (Exception ex)
@@ -44,6 +45,34 @@ static class Program
             try { File.WriteAllText(Path.Combine(Path.GetTempPath(), "NFA-Hub-launcher-error.txt"), ex.ToString()); } catch { }
             return 1;
         }
+    }
+
+    private static void StartAppWindow()
+    {
+        try
+        {
+            string url = "http://127.0.0.1:" + Port;
+            string pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+            string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            string[] candidates = new string[] {
+                Path.Combine(pf86, "Microsoft", "Edge", "Application", "msedge.exe"),
+                Path.Combine(pf, "Microsoft", "Edge", "Application", "msedge.exe"),
+                Path.Combine(pf, "Google", "Chrome", "Application", "chrome.exe"),
+                Path.Combine(pf86, "Google", "Chrome", "Application", "chrome.exe")
+            };
+            string browser = null;
+            foreach (string c in candidates) { if (File.Exists(c)) { browser = c; break; } }
+            if (browser == null) { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); return; }
+            string profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NFAHub", "browser-profile");
+            Directory.CreateDirectory(profile);
+            ProcessStartInfo psi = new ProcessStartInfo();
+            psi.FileName = browser;
+            psi.Arguments = "--app=" + url + " --user-data-dir=\"" + profile + "\" --no-first-run --no-default-browser-check --window-size=1440,1000";
+            psi.UseShellExecute = false;
+            psi.WorkingDirectory = appDir;
+            Process.Start(psi);
+        }
+        catch { try { Process.Start(new ProcessStartInfo("http://127.0.0.1:" + Port) { UseShellExecute = true }); } catch { } }
     }
 
     private static void StartTray()

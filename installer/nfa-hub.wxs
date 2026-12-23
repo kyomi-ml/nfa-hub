@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="{7C3C5A65-6E26-4A7A-9C44-7A9F472C1E71}"
+           Name="NFA Hub"
+           Language="1049"
+           Codepage="1251"
+           Version="$(var.ProductVersion)"
+           Manufacturer="Kyomi"
+           UpgradeCode="{0F6BD6A9-AB12-4A8B-8F8C-3B4F9E3C3D21}">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited" Platform="x64" />
+    <MajorUpgrade DowngradeErrorMessage="Установлена более новая версия NFA Hub." />
+    <MediaTemplate EmbedCab="yes" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.exe" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/kyomi-ml/nfa-hub" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/kyomi-ml/nfa-hub" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Icon Id="AppIcon.exe" SourceFile="assets\app.ico" />
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="ProgramsFolder" Name="Programs">
+          <Directory Id="INSTALLFOLDER" Name="NFAHub">
+            <Component Id="MainFiles" Guid="{3E4B4B8A-5EE1-4AF4-9E7B-1F8E5C3C7C42}">
+              <File Id="NFAHubExe" Name="NFA-Hub.exe" Source="dist\NFA-Hub.exe" />
+              <File Id="NFAHubAppExe" Name="NFA-Hub-App.exe" Source="dist\NFA-Hub-App.exe" />
+              <File Id="NFAHubTrayExe" Name="NFA-Hub-tray.exe" Source="dist\NFA-Hub-tray.exe" />
+              <File Id="ReadmeFile" Name="README.md" Source="README.md" />
+              <File Id="LicenseFile" Name="LICENSE" Source="LICENSE" />
+              <File Id="NoticeFile" Name="THIRD_PARTY_NOTICES.md" Source="THIRD_PARTY_NOTICES.md" />
+              <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
+              <RegistryValue Root="HKCU" Key="Software\NFAHub" Name="InstallDir" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+              <RemoveFolder Id="RemoveProgramsFolder" Directory="ProgramsFolder" On="uninstall" />
+            </Component>
+          </Directory>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="ApplicationProgramsFolder" Name="NFA Hub">
+          <Component Id="ApplicationShortcuts" Guid="{A36F1C94-0F61-42B2-A0A5-B5D5C5EA6A11}">
+            <Shortcut Id="StartMenuApp" Name="NFA Hub" Description="NFA Hub — локальный радар (окно приложения)" Target="[#NFAHubAppExe]" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon.exe" />
+            <Shortcut Id="StartMenuBrowser" Name="NFA Hub (вкладка браузера)" Description="Открыть NFA Hub в браузере" Target="[#NFAHubExe]" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon.exe" />
+            <RemoveFolder Id="RemoveApplicationProgramsFolder" Directory="ApplicationProgramsFolder" On="uninstall" />
+            <RegistryValue Root="HKCU" Key="Software\NFAHub" Name="StartMenuShortcuts" Type="integer" Value="1" KeyPath="yes" />
+          </Component>
+        </Directory>
+      </Directory>
+    </Directory>
+    <Feature Id="ProductFeature" Title="NFA Hub" Level="1">
+      <ComponentRef Id="MainFiles" />
+      <ComponentRef Id="ApplicationShortcuts" />
+    </Feature>
+  </Product>
+</Wix>

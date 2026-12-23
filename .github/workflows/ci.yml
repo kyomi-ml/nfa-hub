@@ -35,9 +35,12 @@ jobs:
       - run: npm ci
       - run: npm run web:build
       - run: npm run build:exe
+      - run: npm run build:msi
       - uses: actions/upload-artifact@v4
         with:
           name: nfa-hub-windows
           path: |
             dist/NFA-Hub.exe
+            dist/NFA-Hub-App.exe
             dist/NFA-Hub-tray.exe
+            dist/*.msi

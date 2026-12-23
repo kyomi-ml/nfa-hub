@@ -1,9 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { GlassCard } from './components/liquid-glass';
 import { Logo, post } from './ui.jsx';
 import FiltersForm from './FiltersForm.jsx';
 
 export function Onboarding({ boot, onDone }) {
+  useEffect(() => {
+    const es = new EventSource('/api/events');
+    return () => es.close();
+  }, []);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const preset = boot.presets[0];
