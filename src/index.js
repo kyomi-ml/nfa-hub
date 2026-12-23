@@ -684,6 +684,11 @@ async function handleApi(req, res, url) {
     emitEvent('state', { userId: user.id });
     return sendJson(res, 200, { ok: true, paused: runtime.paused });
   }
+  if (method === 'GET' && p === '/api/admin/logs/download') {
+    if (!isAdmin(user)) return fail(res, 403, 'forbidden', 'Только для администратора');
+    res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'content-disposition': 'attachment; filename="nfa-hub-logs.txt"' });
+    return res.end('NFA Hub ' + APP_VERSION + '\nconfig: ' + config.configFile + '\ndata: ' + config.dataDir + '\n\n' + runtime.logs.join('\n'));
+  }
   if (method === 'GET' && p === '/api/admin/logs') {
     if (!isAdmin(user)) return fail(res, 403, 'forbidden', 'Только для администратора');
     return sendJson(res, 200, { logs: runtime.logs.slice(-200) });

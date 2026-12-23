@@ -13,6 +13,13 @@
 - PWA (manifest/service worker), Ctrl+K, сохранённые поиски, версия в футере и админке, конфиг в AppData.
 - Тесты API/уведомлений, ESLint/Prettier, CI, шаблоны GitHub, лицензия MIT.
 
+### Release hardening
+- AppData config path, automatic legacy migration, config path in admin UI.
+- CSP/security headers, Origin CSRF check, attachment ownership/MIME validation, LAN warning.
+- Backup restore from the admin panel (applied on next start), schema version stamp, update check via GitHub Releases (manual config), log download, installer/uninstaller scripts, app icon.
+- Offline demo mode `start-demo.bat`, screenshots in README, ESLint/Prettier, CodeQL/release workflows, issue templates, SECURITY/PRIVACY/ARCHITECTURE/FAQ docs.
+- 9 tests (filter, notifications, API integration with CSRF/marks/backup/shutdown, restore loop).
+
 ### Changed
 - `%APPDATA%\NFAHub\.env` — основной конфиг; старый `.env` переносится автоматически.
 - `%LOCALAPPDATA%\NFAHub\data` — данные по умолчанию.
