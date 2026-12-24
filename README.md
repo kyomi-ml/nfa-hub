@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/kyomi-ml/nfa-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/kyomi-ml/nfa-hub/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/kyomi-ml/nfa-hub?sort=semver)](https://github.com/kyomi-ml/nfa-hub/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Node](https://img.shields.io/badge/node-%3E%3D24-3c873a?logo=node.js&logoColor=white)](https://nodejs.org) [![Windows](https://img.shields.io/badge/platform-Windows-0078d4?logo=windows)](https://www.microsoft.com/windows)
 
-[English](README.en.md) · [Архитектура](docs/ARCHITECTURE.md) · [FAQ](docs/FAQ.md) · [Безопасность](SECURITY.md) · [Участие](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Privacy](PRIVACY.md)
+[Сайт](https://kyomi-ml.github.io/nfa-hub/) · [English](README.en.md) · [Архитектура](docs/ARCHITECTURE.md) · [FAQ](docs/FAQ.md) · [Безопасность](SECURITY.md) · [Участие](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Privacy](PRIVACY.md)
 
 ---
 
@@ -214,3 +214,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-msi.ps1          # dist\N
 ## GitHub
 
 Репозиторий: https://github.com/kyomi-ml/nfa-hub. Issues и Releases — там же. CI запускается на каждый push/PR; публикация build — по тегу `v*`.
+
+## Тесты интерфейса
+
+`npm run test:e2e` — Playwright (Chrome) проверяет навигацию, командную палитру, watchlist и screenshot regression. В CI добавлена отдельная Windows-джоба e2e; стенд использует офлайн-демо и не трогает твои данные.

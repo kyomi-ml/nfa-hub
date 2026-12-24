@@ -13,13 +13,14 @@
     "web:build": "vite build --config web/vite.config.js",
     "test": "node --test",
     "check": "node scripts/lint.mjs && npm test && npm run web:build",
-    "lint": "eslint \"src/**/*.js\" \"test/**/*.js\" web/vite.config.js eslint.config.js",
+    "lint": "eslint \"src/**/*.js\" \"test/**/*.js\" web/vite.config.js eslint.config.js \"e2e/**/*.js\" playwright.config.js",
     "build:exe": "powershell -ExecutionPolicy Bypass -File scripts/build-portable.ps1",
-    "format": "prettier --write \"src/**/*.js\" \"test/**/*.js\" \"web/src/**/*.{js,jsx,tsx}\" \"*.md\" \"*.json\" \"*.js\"",
-    "format:check": "prettier --check \"src/**/*.js\" \"test/**/*.js\" \"web/src/**/*.{js,jsx,tsx}\" \"*.md\" \"*.json\" \"*.js\"",
+    "format": "prettier --write \"src/**/*.js\" \"test/**/*.js\" \"web/src/**/*.{js,jsx,tsx}\" \"*.md\" \"*.json\" \"*.js\" \"e2e/**/*.js\" playwright.config.js",
+    "format:check": "prettier --check \"src/**/*.js\" \"test/**/*.js\" \"web/src/**/*.{js,jsx,tsx}\" \"*.md\" \"*.json\" \"*.js\" \"e2e/**/*.js\" playwright.config.js",
     "build:msi": "powershell -ExecutionPolicy Bypass -File scripts/build-msi.ps1",
     "build:all": "npm run web:build && npm run build:exe && npm run build:msi",
-    "live:check": "node scripts/live-check.mjs"
+    "live:check": "node scripts/live-check.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@ui-sdk/core": "^0.1.0-beta.13",
@@ -32,6 +33,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.3.1",
     "eslint": "^10.17.0",

@@ -5,7 +5,7 @@ export default [
   { ignores: ['node_modules/**', 'build/**', 'dist/**', 'web/dist/**', '.npm-cache/**', '.git/**'] },
   {
     ...js.configs.recommended,
-    files: ['src/**/*.js', 'test/**/*.js', 'scripts/**/*.mjs', 'web/vite.config.js', 'eslint.config.js'],
+    files: ['src/**/*.js', 'test/**/*.js', 'scripts/**/*.mjs', 'web/vite.config.js', 'eslint.config.js', 'e2e/**/*.js', 'playwright.config.js'],
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...globals.node } },
     rules: {
       ...js.configs.recommended.rules,

@@ -23,3 +23,8 @@ test-results/
 .demo-data/
 .demo-config/
 AGENTS.md
+
+.e2e-data/
+.e2e-config/
+test-results/
+playwright-report/

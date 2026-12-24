@@ -8,6 +8,8 @@
 - Notification quiet hours (23–08) and one-hour snooze; command palette Ctrl+K.
 - AES-256-GCM encrypted backups with DPAPI-protected key and encrypted restore.
 - Modal focus trap/focus restore; Vite Rolldown vendor code splitting (main JS ~230 KB).
+- Playwright E2E (navigation, command palette, watchlist) and screenshot regression baseline in CI.
+- GitHub Pages landing page and 1280×640 social preview image.
 
 
 ## 2.1.0 — 2026-12-23
