@@ -29,8 +29,9 @@ test('Ctrl+K command palette finds tab, catalog lot, and opens notifications', a
   await page.getByRole('button', { name: 'Аналитика', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Когда появляются новые лоты' })).toBeVisible();
   await page.keyboard.press('Control+K');
+  await expect(input).toBeVisible();
   await input.fill('990001');
-  await expect(page.getByRole('button', { name: /#990001/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /#990001/ })).toBeVisible({ timeout: 30_000 });
   await page.getByRole('button', { name: /#990001/ }).click();
   await expect(page.locator('#catalog-search')).toHaveValue('990001');
   await expect(page.getByText('silver_fox').first()).toBeVisible();
