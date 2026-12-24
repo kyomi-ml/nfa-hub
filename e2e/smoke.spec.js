@@ -49,6 +49,7 @@ test('watchlist add flow works from a match card', async ({ page }) => {
 });
 
 test('takes a deterministic screenshot of the matches screen', async ({ page }) => {
+  test.skip(process.env.CI === 'true' && process.env.E2E_SCREENSHOT !== '1', 'Screenshot baseline is platform-specific; enable via E2E_SCREENSHOT=1');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.waitForTimeout(600);
   await expect(page).toHaveScreenshot('matches.png', {
