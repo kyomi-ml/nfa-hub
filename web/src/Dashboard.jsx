@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { GlassCard, GlassButton, GlassTabs } from './components/liquid-glass';
 import FiltersForm from './FiltersForm.jsx';
 import { api, post, fmtNum, fmtDate, fmtTime, timeAgo, CopyButton, setDisplayTz } from './ui.jsx';
+import { currentLang, toggleLang } from './i18n.js';
 
 function StatStrip({ items }) {
   return (
@@ -2683,6 +2684,9 @@ export default function Dashboard({ boot, refreshBoot, onShutdown }) {
           </span>
         </a>
         <div className="top-right">
+          <button type="button" className="btn" title="Language / Язык" onClick={toggleLang}>
+            {currentLang() === 'en' ? 'RU' : 'EN'}
+          </button>
           <button type="button" className="btn" onClick={openNotifications}>
             Уведомления{boot.notificationsUnread ? ' (' + boot.notificationsUnread + ')' : ''}
           </button>

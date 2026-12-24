@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.0 — 2026-12-24
+
+### Added
+- RU/EN interface toggle with embedded English dictionary (MutationObserver-based DOM translation).
+- Playwright E2E suite and screenshot regression in CI; e2e required by branch protection.
+- GitHub Pages landing page and 1280×640 social preview image.
+
+
 ## 2.2.0 — 2026-12-24
 
 ### Added

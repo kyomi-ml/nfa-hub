@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { GlassCard } from './components/liquid-glass';
 import { Logo, post } from './ui.jsx';
+import { currentLang, toggleLang } from './i18n.js';
 import FiltersForm from './FiltersForm.jsx';
 
 export function Onboarding({ boot, onDone }) {
@@ -28,7 +29,12 @@ export function Onboarding({ boot, onDone }) {
     <>
       <header className="topbar">
         <Logo />
-        <span className="chip muted">локальный профиль</span>
+        <div className="top-right">
+          <span className="chip muted">локальный профиль</span>
+          <button type="button" className="btn" title="Language / Язык" onClick={toggleLang}>
+            {currentLang() === 'en' ? 'RU' : 'EN'}
+          </button>
+        </div>
       </header>
       <div className="page-head">
         <div>

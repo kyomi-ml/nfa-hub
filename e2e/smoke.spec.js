@@ -59,3 +59,11 @@ test('takes a deterministic screenshot of the matches screen', async ({ page }) 
     maxDiffPixelRatio: 0.02,
   });
 });
+
+test('RU/EN language toggle translates the interface', async ({ page }) => {
+  await page.getByRole('button', { name: 'EN', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Eligible accounts' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: /Notifications/ }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'RU', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Подходящие аккаунты' })).toBeVisible({ timeout: 15_000 });
+});
