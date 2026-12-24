@@ -8,6 +8,10 @@ export default defineConfig({
   root,
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': path.resolve(root, 'src') } },
-  build: { outDir: path.resolve(root, 'dist'), emptyOutDir: true },
+  build: {
+    outDir: path.resolve(root, 'dist'),
+    emptyOutDir: true,
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'vendor', test: /node_modules/ }] } } },
+  },
   server: { port: 5173, proxy: { '/api': 'http://127.0.0.1:3000' } },
 })

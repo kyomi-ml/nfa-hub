@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { encryptBackup } from './backupcrypto.js';
 import { db, getMeta, setMeta } from './db.js';
 import { config, validTz, dayInTz } from './env.js';
 import { loadRates, getRates, initRatesFromDb } from './rates.js';
@@ -53,6 +55,11 @@ async function checkForUpdates() {
       hasUpdate: semverNewer(latest, APP_VERSION),
       url: j.html_url || null,
       notes: String(j.body || '').slice(0, 1200),
+      assets: (Array.isArray(j.assets) ? j.assets : []).map((a) => ({
+        name: String(a.name || ''),
+        url: String(a.browser_download_url || ''),
+        size: Number(a.size) || 0,
+      })),
     };
   } catch (e) {
     return { ok: false, error: 'network', message: e.message || 'Нет связи с GitHub' };
@@ -362,6 +369,54 @@ function analyticsPayload(user) {
     observations: rows.length,
     now,
   };
+}
+function checksumFor(text, fileName) {
+  for (const line of String(text || '').split(/\r?\n/)) {
+    const m = line.trim().match(/^([a-fA-F0-9]{64})\s+\*?(.+)$/);
+    if (m && path.basename(m[2]) === fileName) return m[1].toLowerCase();
+  }
+  return null;
+}
+async function downloadUpdate() {
+  const info = await checkForUpdates();
+  if (!info.ok) return info;
+  if (!info.hasUpdate) return { ok: false, error: 'already_latest', message: 'Установлена последняя версия ' + APP_VERSION };
+  const assets = Array.isArray(info.assets) ? info.assets : [];
+  const msi = assets.find((a) => /\.msi$/i.test(a.name));
+  const sums = assets.find((a) => /SHA256SUMS/i.test(a.name));
+  if (!msi) return { ok: false, error: 'no_msi', message: 'В последнем релизе нет MSI-файла' };
+  if (!sums) return { ok: false, error: 'no_checksum', message: 'В релизе нет SHA256SUMS.txt — скачивание отменено' };
+  try {
+    const r = await fetch(msi.url, { headers: { 'user-agent': 'nfa-hub/' + APP_VERSION }, signal: AbortSignal.timeout(180_000) });
+    if (!r.ok) return { ok: false, error: 'download_' + r.status, message: 'Не удалось скачать MSI: HTTP ' + r.status };
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length > 300 * 1024 * 1024) return { ok: false, error: 'too_large', message: 'MSI больше 300 МБ — скачивание отменено' };
+    const sr = await fetch(sums.url, { headers: { 'user-agent': 'nfa-hub/' + APP_VERSION }, signal: AbortSignal.timeout(30_000) });
+    if (!sr.ok) return { ok: false, error: 'checksum_download', message: 'Не удалось скачать SHA256SUMS.txt' };
+    const expected = checksumFor(await sr.text(), msi.name);
+    const actual = createHash('sha256').update(buf).digest('hex');
+    if (!expected || expected !== actual) return { ok: false, error: 'checksum_mismatch', message: 'SHA-256 не совпал — файл не сохранён' };
+    const dir = path.join(config.dataDir, 'updates');
+    fs.mkdirSync(dir, { recursive: true });
+    const dest = path.join(dir, path.basename(msi.name));
+    fs.writeFileSync(dest, buf);
+    return { ok: true, name: path.basename(msi.name), path: dest, size: buf.length, sha256: actual, verified: true, latest: info.latest };
+  } catch (e) {
+    return { ok: false, error: 'network', message: e.message || 'Ошибка скачивания' };
+  }
+}
+function installDownloadedUpdate(fileName) {
+  const name = path.basename(String(fileName || ''));
+  if (!/\.msi$/i.test(name)) return { ok: false, error: 'bad_name', message: 'Некорректное имя файла' };
+  const file = path.join(config.dataDir, 'updates', name);
+  if (!fs.existsSync(file)) return { ok: false, error: 'not_found', message: 'Файл обновления не найден — скачай его заново' };
+  try {
+    spawn('msiexec.exe', ['/i', file, '/qb', '/norestart'], { detached: true, stdio: 'ignore' }).unref();
+  } catch (e) {
+    return { ok: false, error: 'install_failed', message: e.message || 'Не удалось запустить установщик' };
+  }
+  setTimeout(() => initiateShutdown('update-install'), 500);
+  return { ok: true, message: 'Установщик запущен. NFA Hub сейчас перезапустится.' };
 }
 async function handleApi(req, res, url) {
   const p = url.pathname;
@@ -737,6 +792,52 @@ async function handleApi(req, res, url) {
     logLine('[maintenance] prune notifications=' + n1 + ' price_history=' + n2 + ' attachments=' + n3);
     return sendJson(res, 200, { ok: true, deleted: { notifications: n1, priceHistory: n2, attachments: n3 } });
   }
+  if (method === 'GET' && p === '/api/admin/settings/export') {
+    if (!isAdmin(user)) return fail(res, 403, 'forbidden', 'Только для администратора');
+    const presets = core.listPresets(user.id).map((px) => ({ name: px.name, filters: JSON.parse(px.filters), active: px.id === user.active_preset_id }));
+    const watch = db.prepare('SELECT account_id, target_price, note FROM watchlist').all();
+    const payload = { app: 'nfa-hub', version: APP_VERSION, exportedAt: new Date().toISOString(), presets, marks: core.listMarks(), watchlist: watch };
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'content-disposition': 'attachment; filename="nfa-hub-settings.json"' });
+    return res.end(JSON.stringify(payload, null, 2));
+  }
+  if (method === 'POST' && p === '/api/admin/settings/import') {
+    if (!isAdmin(user)) return fail(res, 403, 'forbidden', 'Только для администратора');
+    const b = await readBody(req);
+    const data = b.settings && typeof b.settings === 'object' ? b.settings : b;
+    let presets = 0,
+      marks = 0,
+      watchlist = 0,
+      skippedWatchlist = 0;
+    let activeName = null;
+    for (const px of Array.isArray(data.presets) ? data.presets : []) {
+      if (!px || !px.name) continue;
+      const filters = normalizeFilters(px.filters || {});
+      const existing = core.listPresets(user.id).find((x) => x.name === px.name);
+      if (existing) core.updatePresetRow(user.id, existing.id, { name: px.name, filters });
+      else core.createPreset(user.id, String(px.name).slice(0, 80), filters);
+      presets += 1;
+      if (px.active) activeName = px.name;
+    }
+    if (activeName) {
+      const ap = core.listPresets(user.id).find((x) => x.name === activeName);
+      if (ap) core.setActivePreset(user.id, ap.id);
+    }
+    if (data.marks && typeof data.marks === 'object')
+      for (const [id, state] of Object.entries(data.marks)) {
+        if (state) {
+          core.setMark(Number(id), String(state));
+          marks += 1;
+        }
+      }
+    for (const w of Array.isArray(data.watchlist) ? data.watchlist : []) {
+      const r = core.addWatch(Number(w.account_id), { targetPrice: w.target_price, note: w.note || '' });
+      if (r.ok) watchlist += 1;
+      else skippedWatchlist += 1;
+    }
+    afterFilterChange(core.getUserById(user.id));
+    emitEvent('state', { userId: user.id });
+    return sendJson(res, 200, { ok: true, imported: { presets, marks, watchlist, skippedWatchlist } });
+  }
   if (method === 'GET' && p === '/api/admin/backups') {
     if (!isAdmin(user)) return fail(res, 403, 'forbidden', 'Только для администратора');
     return sendJson(res, 200, { backups: listBackups() });
@@ -749,11 +850,22 @@ async function handleApi(req, res, url) {
     if (!isAdmin(user)) return fail(res, 403, 'forbidden', 'Только для администратора');
     return sendJson(res, 200, await checkForUpdates());
   }
+  if (method === 'POST' && p === '/api/admin/update/download') {
+    if (!isAdmin(user)) return fail(res, 403, 'forbidden', 'Только для администратора');
+    return sendJson(res, 200, await downloadUpdate());
+  }
+  if (method === 'POST' && p === '/api/admin/update/install') {
+    if (!isAdmin(user)) return fail(res, 403, 'forbidden', 'Только для администратора');
+    const b = await readBody(req);
+    const r = installDownloadedUpdate(b.name);
+    if (!r.ok) return fail(res, 400, r.error, r.message);
+    return sendJson(res, 200, r);
+  }
   if (method === 'POST' && p === '/api/admin/restore') {
     if (!isAdmin(user)) return fail(res, 403, 'forbidden', 'Только для администратора');
     const b = await readBody(req);
     const name = String(b.name || '');
-    if (!/^[\w.-]+\.sqlite$/.test(name)) return fail(res, 400, 'bad_name', 'Некорректное имя бэкапа');
+    if (!/^[\w.-]+\.sqlite(?:\.enc)?$/.test(name)) return fail(res, 400, 'bad_name', 'Некорректное имя бэкапа');
     if (!fs.existsSync(path.join(backupDir, name))) return fail(res, 404, 'not_found', 'Бэкап не найден');
     fs.writeFileSync(path.join(config.dataDir, 'restore.json'), JSON.stringify({ name, requestedAt: Date.now() }));
     sendJson(res, 200, { ok: true, restarting: true, message: 'Бэкап будет восстановлен при следующем запуске' });
@@ -772,7 +884,7 @@ async function handleApi(req, res, url) {
     }, 300);
     return;
   }
-  const bk = p.match(/^\/api\/admin\/backups\/([\w.-]+\.sqlite)$/);
+  const bk = p.match(/^\/api\/admin\/backups\/([\w.-]+\.sqlite(?:\.enc)?)$/);
   if (bk && method === 'GET') {
     if (!isAdmin(user)) return fail(res, 403, 'forbidden', 'Только для администратора');
     const f = path.join(backupDir, bk[1]);
@@ -951,7 +1063,7 @@ function listBackups() {
   try {
     return fs
       .readdirSync(backupDir)
-      .filter((n) => n.endsWith('.sqlite'))
+      .filter((n) => (n.endsWith('.sqlite') || n.endsWith('.sqlite.enc')) && !n.startsWith('tmp-'))
       .map((name) => {
         const st = fs.statSync(path.join(backupDir, name));
         return { name, size: st.size, mtime: st.mtimeMs };
@@ -964,9 +1076,19 @@ function listBackups() {
 function makeBackup() {
   fs.mkdirSync(backupDir, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 16);
-  const name = 'nfa-hub-' + stamp + '.sqlite';
+  const name = 'nfa-hub-' + stamp + '.sqlite.enc';
   const file = path.join(backupDir, name);
-  db.exec("VACUUM INTO '" + file.replace(/'/g, "''") + "'");
+  const raw = path.join(backupDir, 'tmp-' + stamp + '.sqlite');
+  db.exec("VACUUM INTO '" + raw.replace(/'/g, "''") + "'");
+  try {
+    fs.writeFileSync(file, encryptBackup(fs.readFileSync(raw)));
+  } finally {
+    try {
+      fs.rmSync(raw, { force: true });
+    } catch {
+      /* ignore */
+    }
+  }
   const list = listBackups();
   for (const old of list.slice(14)) {
     try {
@@ -975,8 +1097,9 @@ function makeBackup() {
       /* ignore */
     }
   }
-  logLine('[backup] ' + name + ' (' + Math.round(fs.statSync(file).size / 1024) + ' KB)');
-  return { ok: true, name, size: fs.statSync(file).size };
+  const size = fs.statSync(file).size;
+  logLine('[backup] ' + name + ' (' + Math.round(size / 1024) + ' KB, AES-256-GCM)');
+  return { ok: true, name, size };
 }
 
 let detailBusy = false;

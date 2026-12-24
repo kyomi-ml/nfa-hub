@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { config } from './env.js';
+import { decryptBackup } from './backupcrypto.js';
 
 fs.mkdirSync(config.dataDir, { recursive: true });
 const dbFile = path.join(config.dataDir, 'nfa-hub.sqlite');
@@ -12,17 +13,34 @@ if (fs.existsSync(restoreRequest)) {
     const j = JSON.parse(fs.readFileSync(restoreRequest, 'utf8'));
     const name = path.basename(String(j?.name || ''));
     const src = path.join(config.dataDir, 'backups', name);
-    if (/^[\w.-]+\.sqlite$/.test(name) && fs.existsSync(src)) {
-      const probe = new DatabaseSync(src, { readOnly: true });
-      let ok = false;
-      try {
-        const row = probe.prepare('PRAGMA quick_check').get();
-        ok = row && Object.values(row)[0] === 'ok';
-      } finally {
-        probe.close();
+    if (/^[\w.-]+\.sqlite(?:\.enc)?$/.test(name) && fs.existsSync(src)) {
+      let probeSrc = src;
+      let tmp = null;
+      if (name.endsWith('.enc')) {
+        tmp = path.join(config.dataDir, 'restore-tmp.sqlite');
+        fs.writeFileSync(tmp, decryptBackup(fs.readFileSync(src)));
+        probeSrc = tmp;
       }
-      if (!ok) throw new Error('quick_check failed');
-      fs.copyFileSync(src, dbFile);
+      try {
+        const probe = new DatabaseSync(probeSrc, { readOnly: true });
+        let ok = false;
+        try {
+          const row = probe.prepare('PRAGMA quick_check').get();
+          ok = row && Object.values(row)[0] === 'ok';
+        } finally {
+          probe.close();
+        }
+        if (!ok) throw new Error('quick_check failed');
+        fs.copyFileSync(probeSrc, dbFile);
+      } finally {
+        if (tmp) {
+          try {
+            fs.rmSync(tmp, { force: true });
+          } catch {
+            /* ignore */
+          }
+        }
+      }
       for (const ext of ['-wal', '-shm']) {
         try {
           fs.rmSync(dbFile + ext, { force: true });

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.2.0 — 2026-12-24
+
+### Added
+- Verified GitHub Releases auto-update: SHA-256 check, MSI download and quiet install with restart.
+- Settings export/import (presets, marks, watchlist).
+- Notification quiet hours (23–08) and one-hour snooze; command palette Ctrl+K.
+- AES-256-GCM encrypted backups with DPAPI-protected key and encrypted restore.
+- Modal focus trap/focus restore; Vite Rolldown vendor code splitting (main JS ~230 KB).
+
+
 ## 2.1.0 — 2026-12-23
 
 ### Added

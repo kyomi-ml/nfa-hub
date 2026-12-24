@@ -1463,6 +1463,7 @@ function AdminTab({ admin, refreshAll, onShutdown }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState('');
   const [upd, setUpd] = useState(null);
+  const [updateFile, setUpdateFile] = useState(null);
   const ov = admin.overview || {};
   const rt = ov.runtime || {};
   const det = ov.details || {};
@@ -1523,12 +1524,59 @@ function AdminTab({ admin, refreshAll, onShutdown }) {
     }
     setBusy('');
   }
+  async function importSettings(file) {
+    if (!file) return;
+    try {
+      const raw = await file.text();
+      const data = JSON.parse(raw);
+      if (!window.confirm('Импортировать настройки из файла? Пресеты с совпадающими именами будут обновлены, метки и watchlist добавлены.')) return;
+      const r = await post('/api/admin/settings/import', data);
+      setMsg(
+        'Импортировано: пресетов ' +
+          r.imported.presets +
+          ', меток ' +
+          r.imported.marks +
+          ', watchlist ' +
+          r.imported.watchlist +
+          (r.imported.skippedWatchlist ? ' (пропущено ' + r.imported.skippedWatchlist + ' — нет в каталоге)' : '')
+      );
+      await refreshAll();
+    } catch (e) {
+      setMsg('Ошибка импорта: ' + e.message);
+    }
+  }
   async function checkUpdate() {
     setBusy('update');
     try {
       setUpd(await api('/api/update-check'));
     } catch (e) {
       setUpd({ ok: false, message: e.message });
+    }
+    setBusy('');
+  }
+  async function downloadUpdate() {
+    setBusy('download');
+    try {
+      const r = await post('/api/admin/update/download', {});
+      if (r.ok) {
+        setUpdateFile(r);
+        setMsg('Обновление скачано и SHA-256 подтверждён: ' + r.name + '. Нажми «Установить и перезапустить».');
+      } else setMsg(r.message || 'Не удалось скачать обновление');
+    } catch (e) {
+      setMsg('Ошибка: ' + e.message);
+    }
+    setBusy('');
+  }
+  async function installUpdate() {
+    if (!updateFile) return;
+    if (!window.confirm('Установить ' + updateFile.name + ' и перезапустить NFA Hub? Установщик запустится тихо, сервер остановится.')) return;
+    setBusy('install');
+    try {
+      const r = await post('/api/admin/update/install', { name: updateFile.name });
+      setMsg(r.message || 'Установщик запущен');
+      if (onShutdown) setTimeout(onShutdown, 300);
+    } catch (e) {
+      setMsg('Ошибка установки: ' + e.message);
     }
     setBusy('');
   }
@@ -1595,6 +1643,19 @@ function AdminTab({ admin, refreshAll, onShutdown }) {
               Открыть релиз
             </a>
           ) : null}
+          {upd.ok && upd.hasUpdate ? (
+            <button className="btn" disabled={busy === 'download'} onClick={downloadUpdate} style={{ marginLeft: 10 }}>
+              {busy === 'download' ? 'Скачиваю…' : 'Скачать обновление'}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {updateFile ? (
+        <div className="chip mb-3">
+          Готово: {updateFile.name} · SHA-256 {String(updateFile.sha256 || '').slice(0, 16)}… ·{' '}
+          <button className="btn primary" disabled={busy === 'install'} onClick={installUpdate}>
+            {busy === 'install' ? 'Запускаю установщик…' : 'Установить и перезапустить'}
+          </button>
         </div>
       ) : null}
       <GlassCard className="p-5 sm:p-6">
@@ -1666,6 +1727,13 @@ function AdminTab({ admin, refreshAll, onShutdown }) {
           <button className="btn" disabled={busy === 'maint'} onClick={maintenance}>
             {busy === 'maint' ? 'Чищу…' : 'Очистить старые данные'}
           </button>
+          <a className="btn" href="/api/admin/settings/export">
+            Экспорт настроек
+          </a>
+          <label className="btn" style={{ cursor: 'pointer' }}>
+            Импорт настроек
+            <input type="file" accept="application/json,.json" style={{ display: 'none' }} onChange={(e) => importSettings(e.target.files?.[0])} />
+          </label>
         </div>
         {backups.length === 0 ? (
           <div className="muted text-xs">Бэкапов пока нет — первый автоматический появится через ~20 секунд после старта.</div>
@@ -2074,7 +2142,7 @@ function AnalyticsTab({ data, loading }) {
   );
 }
 
-function NotificationsPanel({ open, items, permission, onRequestPermission, onClose }) {
+function NotificationsPanel({ open, items, permission, onRequestPermission, onClose, quietHours, snoozeUntil, onToggleQuiet, onSnooze }) {
   if (!open) return null;
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={onClose}>
@@ -2093,6 +2161,14 @@ function NotificationsPanel({ open, items, permission, onRequestPermission, onCl
               </button>
             )}
             <span className="muted text-xs">Звук и всплывашки работают, пока NFA Hub открыт.</span>
+          </div>
+          <div className="row-actions mb-3">
+            <label className="compare-check">
+              <input type="checkbox" checked={Boolean(quietHours)} onChange={onToggleQuiet} /> Тихие часы 23:00–08:00
+            </label>
+            <button type="button" className="btn" onClick={onSnooze}>
+              {Date.now() < Number(snoozeUntil || 0) ? 'Пауза до ' + fmtTime(snoozeUntil) : 'Пауза звука на 1 час'}
+            </button>
           </div>
           <div className="notif-list">
             {items.length === 0 ? (
@@ -2117,6 +2193,47 @@ function NotificationsPanel({ open, items, permission, onRequestPermission, onCl
               Закрыть
             </button>
           </div>
+        </GlassCard>
+      </div>
+    </div>
+  );
+}
+
+function CommandPalette({ open, q, setQ, results, tabs, onClose, onChooseTab, onChooseResult, onSearch }) {
+  if (!open) return null;
+  const ql = q.trim().toLowerCase();
+  const list = tabs.filter((t) => t.label.toLowerCase().includes(ql));
+  return (
+    <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={onClose}>
+      <div className="modal-inner" style={{ width: 'min(94vw, 620px)' }} onClick={(e) => e.stopPropagation()}>
+        <GlassCard className="p-5">
+          <div className="eyebrow">командная палитра</div>
+          <input
+            autoFocus
+            className="glass-input mt-2"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Раздел, действие или поиск по каталогу…"
+            aria-label="Командная палитра"
+          />
+          {q.trim() ? (
+            <button type="button" className="btn primary mt-3" onClick={() => onSearch(q.trim())}>
+              Искать в каталоге: «{q.trim()}»
+            </button>
+          ) : null}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginTop: 12 }}>
+            {list.map((t) => (
+              <button type="button" key={t.value} className="btn" onClick={() => onChooseTab(t.value)}>
+                {t.label}
+              </button>
+            ))}
+            {results.map((r) => (
+              <button type="button" key={r.id} className="btn" onClick={() => onChooseResult(r)}>
+                #{r.id} · {r.persona} · {fmtNum(r.price, 0)} ₽
+              </button>
+            ))}
+          </div>
+          <div className="muted text-xs mt-3">Esc — закрыть. Ctrl+K — открыть/закрыть.</div>
         </GlassCard>
       </div>
     </div>
@@ -2166,7 +2283,24 @@ export default function Dashboard({ boot, refreshBoot, onShutdown }) {
   const [history, setHistory] = useState(null);
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifList, setNotifList] = useState([]);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQ, setPaletteQ] = useState('');
+  const [paletteResults, setPaletteResults] = useState([]);
   const [permission, setPermission] = useState(() => (typeof Notification !== 'undefined' ? Notification.permission : 'unsupported'));
+  const [quietHours, setQuietHours] = useState(() => {
+    try {
+      return localStorage.getItem('nfa_quiet_hours') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [snoozeUntil, setSnoozeUntil] = useState(() => {
+    try {
+      return Number(localStorage.getItem('nfa_snooze_until') || 0);
+    } catch {
+      return 0;
+    }
+  });
   const [toast, setToast] = useState(null);
   const lastNotifRef = useRef(null);
   const audioRef = useRef(null);
@@ -2222,20 +2356,30 @@ export default function Dashboard({ boot, refreshBoot, onShutdown }) {
       const arr = r.notifications || [];
       if (!arr.length) return;
       const last = arr[arr.length - 1];
-      setToast(last);
       setNotifList((prev) => [...prev, ...arr].slice(-100));
-      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        try {
-          const n = new Notification(last.title, { body: last.body || '' });
-          n.onclick = () => {
-            window.focus();
-            n.close();
-          };
-        } catch {
-          /* ignore */
-        }
+      let quiet = false;
+      let snoozed = false;
+      try {
+        quiet = localStorage.getItem('nfa_quiet_hours') === '1' && (new Date().getHours() >= 23 || new Date().getHours() < 8);
+        snoozed = Date.now() < Number(localStorage.getItem('nfa_snooze_until') || 0);
+      } catch {
+        /* ignore */
       }
-      beep();
+      if (!quiet && !snoozed) {
+        setToast(last);
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          try {
+            const n = new Notification(last.title, { body: last.body || '' });
+            n.onclick = () => {
+              window.focus();
+              n.close();
+            };
+          } catch {
+            /* ignore */
+          }
+        }
+        beep();
+      }
     } catch {
       /* ignore */
     }
@@ -2281,19 +2425,28 @@ export default function Dashboard({ boot, refreshBoot, onShutdown }) {
     const onKey = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setTab('catalog');
-        setTimeout(() => {
-          const el = document.getElementById('catalog-search');
-          if (el) {
-            el.focus();
-            if (el.select) el.select();
-          }
-        }, 200);
+        setPaletteOpen((v) => !v);
+        setPaletteQ('');
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+  useEffect(() => {
+    if (!paletteOpen || paletteQ.trim().length < 2) {
+      setPaletteResults([]);
+      return;
+    }
+    const t = setTimeout(async () => {
+      try {
+        const r = await api('/api/catalog?q=' + encodeURIComponent(paletteQ.trim()) + '&limit=8');
+        setPaletteResults(r.rows || []);
+      } catch {
+        /* ignore */
+      }
+    }, 200);
+    return () => clearTimeout(t);
+  }, [paletteQ, paletteOpen]);
 
   async function refreshAll() {
     try {
@@ -2470,20 +2623,54 @@ export default function Dashboard({ boot, refreshBoot, onShutdown }) {
     setBuyBusy(false);
   }
 
+  useEffect(() => {
+    if (!(buy || history || compareOpen || notifOpen || paletteOpen)) return;
+    const prev = document.activeElement;
+    const modal = document.querySelector('.modal-backdrop');
+    if (modal) {
+      const items = () => Array.from(modal.querySelectorAll('button:not([disabled]), input:not([disabled]), select, textarea, a[href]'));
+      const first = items()[0];
+      if (first && !modal.contains(document.activeElement)) first.focus();
+      const onTab = (e) => {
+        if (e.key !== 'Tab') return;
+        const list = items();
+        if (!list.length) return;
+        const i = list.indexOf(document.activeElement);
+        if (e.shiftKey && (i <= 0 || i < 0)) {
+          e.preventDefault();
+          list[list.length - 1].focus();
+        } else if (!e.shiftKey && i === list.length - 1) {
+          e.preventDefault();
+          list[0].focus();
+        }
+      };
+      modal.addEventListener('keydown', onTab);
+      return () => {
+        modal.removeEventListener('keydown', onTab);
+        try {
+          if (prev && prev.focus) prev.focus();
+        } catch {
+          /* ignore */
+        }
+      };
+    }
+  }, [buy, history, compareOpen, notifOpen, paletteOpen]);
+
   const watchIds = useMemo(() => new Set(watchlist.map((w) => Number(w.id))), [watchlist]);
   const compareIds = compare.map((m) => Number(m.id));
 
   useEffect(() => {
     const onEsc = (e) => {
       if (e.key !== 'Escape') return;
-      if (buy && !buyBusy) setBuy(null);
+      if (paletteOpen) setPaletteOpen(false);
+      else if (buy && !buyBusy) setBuy(null);
       else if (history) setHistory(null);
       else if (compareOpen) setCompareOpen(false);
       else if (notifOpen) setNotifOpen(false);
     };
     window.addEventListener('keydown', onEsc);
     return () => window.removeEventListener('keydown', onEsc);
-  }, [buy, buyBusy, history, compareOpen, notifOpen]);
+  }, [paletteOpen, buy, buyBusy, history, compareOpen, notifOpen]);
 
   return (
     <>
@@ -2595,12 +2782,54 @@ export default function Dashboard({ boot, refreshBoot, onShutdown }) {
           onRemove={(id) => setCompare((prev) => prev.filter((m) => Number(m.id) !== Number(id)))}
         />
       ) : null}
+      <CommandPalette
+        open={paletteOpen}
+        q={paletteQ}
+        setQ={setPaletteQ}
+        results={paletteResults}
+        tabs={tabs}
+        onClose={() => setPaletteOpen(false)}
+        onChooseTab={(value) => {
+          setTab(value);
+          setPaletteOpen(false);
+        }}
+        onChooseResult={(r) => {
+          setTab('catalog');
+          setCatalogQuery({ q: String(r.id), sort: 'value', page: 1 });
+          setPaletteOpen(false);
+        }}
+        onSearch={(text) => {
+          setTab('catalog');
+          setCatalogQuery({ q: text, sort: 'value', page: 1 });
+          setPaletteOpen(false);
+        }}
+      />
       <NotificationsPanel
         open={notifOpen}
         items={notifList}
         permission={permission}
         onRequestPermission={askNotifications}
         onClose={() => setNotifOpen(false)}
+        quietHours={quietHours}
+        snoozeUntil={snoozeUntil}
+        onToggleQuiet={() => {
+          const nv = !quietHours;
+          setQuietHours(nv);
+          try {
+            localStorage.setItem('nfa_quiet_hours', nv ? '1' : '0');
+          } catch {
+            /* ignore */
+          }
+        }}
+        onSnooze={() => {
+          const t = Date.now() + 3600000;
+          setSnoozeUntil(t);
+          try {
+            localStorage.setItem('nfa_snooze_until', String(t));
+          } catch {
+            /* ignore */
+          }
+        }}
       />
       {toast ? (
         <div className="app-toast" role="status">
