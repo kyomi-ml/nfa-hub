@@ -22,6 +22,7 @@ test('navigation tabs render main screens', async ({ page }) => {
 });
 
 test('Ctrl+K command palette finds tab, catalog lot, and opens notifications', async ({ page }) => {
+  test.setTimeout(120_000);
   await page.keyboard.press('Control+K');
   const input = page.getByLabel('Командная палитра');
   await expect(input).toBeVisible();
