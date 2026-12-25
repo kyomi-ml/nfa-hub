@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.4.0 — 2026-12-25
+
+### Changed
+- Full unslop UI pass: warm graphite night-ledger palette, brass accent, IBM Plex Sans/Mono, quiet hairline surfaces and no gradients/glow/glass/looped animation.
+- Median-rule signature in every lot card, redesigned landing and social preview, updated screenshots.
+
+
 ## 2.3.1 — 2026-12-25
 
 ### Added
