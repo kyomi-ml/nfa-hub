@@ -28,3 +28,10 @@ AGENTS.md
 .e2e-config/
 test-results/
 playwright-report/
+
+.rust-pilot/
+rust/nfa-core-rs/target/
+.cargo-home/
+
+.shot-data/
+.shot-config/
