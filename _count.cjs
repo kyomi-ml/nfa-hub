@@ -1,1 +1,0 @@
-const fs=require('fs'); let s=''; for(const f of fs.readdirSync('web/src').filter(f=>f.endsWith('.jsx'))) s+=fs.readFileSync('web/src/'+f,'utf8')+'\n'; let m=s.match(/[А-Яа-яЁё][^<>{}'\"\n]*/g)||[]; let u=[...new Set(m.map(x=>x.trim()).filter(x=>x.length>2))]; console.log('matches',m.length,'unique',u.length); console.log(u.slice(0,50).join(' | '));

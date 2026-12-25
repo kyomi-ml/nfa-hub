@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.3.1 — 2026-12-25
+
+### Added
+- Authenticode signing of exe/app/tray/MSI with project-local `CN=NFA Hub Local Build` certificate (public CER included; coverage for CA cert via GitHub secrets).
+- `docs/SIGNING.md` trust and CI instructions.
+
+
 ## 2.3.0 — 2026-12-24
 
 ### Added
