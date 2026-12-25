@@ -8,6 +8,10 @@ import { emitEvent } from './events.js';
 import { protectToken, revealToken, isProtectedToken } from './secrets.js';
 import { addNotification } from './notifications.js';
 
+// Защита от двойного клика/двух вкладок: одновременно не больше одного запроса на лот/позицию.
+const buyInFlight = new Set();
+const refundInFlight = new Set();
+
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export function esc(s) {
   return String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
@@ -17,16 +21,6 @@ export function fmtNum(n, d = 2) {
   if (!Number.isFinite(x)) return '—';
   return x.toLocaleString('ru-RU', { maximumFractionDigits: d, minimumFractionDigits: 0 });
 }
-export function fmtDate(iso) {
-  if (!iso) return '—';
-  const t = Date.parse(iso);
-  if (!Number.isFinite(t)) return '—';
-  return new Date(t).toLocaleString('ru-RU', { timeZone: config.defaultTz, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-}
-export function dateStr(ms) {
-  return new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
-}
-
 // ---------------- users / presets ----------------
 export function getUserById(id) {
   return db.prepare('SELECT * FROM users WHERE id = ?').get(Number(id)) || null;
@@ -155,19 +149,22 @@ export function upsertCatalog(accounts, ts = Date.now(), { replace = false, init
 export async function fullCatalogScan(log = console.log) {
   const started = Date.now();
   const wasEmpty = catalogCount() === 0;
-  const { accounts, total, slices } = await site.fetchFullCatalog(log);
+  const { accounts, total, slices, complete } = await site.fetchFullCatalog(log);
   const ts = Date.now();
-  const { added, updated } = upsertCatalog(accounts, ts, { replace: true, initial: wasEmpty });
+  // Неполный обход не должен удалять лоты, которых просто не было в полученных срезах.
+  const { added, updated } = upsertCatalog(accounts, ts, { replace: complete, initial: wasEmpty });
   setMeta('last_full_scan_at', String(ts));
   setMeta('last_full_scan_at_ms', String(Date.now()));
+  setMeta('last_scan_complete', complete ? '1' : '0');
   setMeta('catalog_last_total', String(total || accounts.length));
   setMeta('last_scan_ms', String(Date.now() - started));
   setMeta('delta_cursor', new Date(started - 60_000).toISOString());
   db.prepare('INSERT OR IGNORE INTO detail_queue (account_id, priority, added_at) SELECT id, 0, ? FROM catalog WHERE detail_at IS NULL').run(ts);
   db.prepare('DELETE FROM detail_queue WHERE account_id NOT IN (SELECT id FROM catalog)').run();
+  if (!complete) log(`[scan] обход неполный (${slices} срезов) — отсутствующие в выдаче лоты не удаляю`);
   log(`[scan] каталог: ${accounts.length} из ${total}, +${added} новых, обновлено ${updated}, ${Math.round((Date.now() - started) / 1000)} c`);
   emitEvent('catalog', { count: accounts.length });
-  return { accounts: accounts.length, total, added, updated, ts, slices };
+  return { accounts: accounts.length, total, added, updated, ts, slices, complete };
 }
 
 export async function pollNewListings(log = console.log) {
@@ -224,7 +221,7 @@ export function computeMatches(user, filters = null) {
   const f = filters || filtersForUser(user);
   return matchCatalog(loadCatalog(), f, getRates(), Date.now());
 }
-export function syncUserMatches(userId) {
+export function syncUserMatches(userId, { announce = true } = {}) {
   const user = getUserById(userId);
   if (!user) return { matches: [], fresh: [] };
   const matches = computeMatches(user);
@@ -247,14 +244,15 @@ export function syncUserMatches(userId) {
         fresh.push(m);
       }
   });
-  for (const m of matches) enqueueDetail(m.id, 10);
-  for (const m of fresh)
-    addNotification(
-      'match',
-      'Новый подходящий аккаунт #' + m.id,
-      (m.persona || '—') + ' · ' + fmtNum(m.price, 0) + ' ₽ · $' + fmtNum(m.usd, 2) + ' · ' + (m.rubPerUsd == null ? '—' : fmtNum(m.rubPerUsd, 1) + ' ₽/$'),
-      { accountId: m.id }
-    );
+  for (const m of fresh) enqueueDetail(m.id, 10);
+  if (announce)
+    for (const m of fresh)
+      addNotification(
+        'match',
+        'Новый подходящий аккаунт #' + m.id,
+        (m.persona || '—') + ' · ' + fmtNum(m.price, 0) + ' ₽ · $' + fmtNum(m.usd, 2) + ' · ' + (m.rubPerUsd == null ? '—' : fmtNum(m.rubPerUsd, 1) + ' ₽/$'),
+        { accountId: m.id }
+      );
   return { matches, fresh };
 }
 
@@ -640,7 +638,18 @@ export async function previewBuyers(userId, accountId, { log = () => {} } = {}) 
   return { ok: true, accountId: Number(raw.id), price, choices, autoBuyerId: ranked[0]?.id || null, noFunds: !ranked.length };
 }
 
-export async function buyCatalogAccount(userId, accountId, { confirm = false, confirmationToken = null, buyerAccountId = null, log = () => {} } = {}) {
+export async function buyCatalogAccount(userId, accountId, opts = {}) {
+  const flightKey = userId + ':' + accountId;
+  if (buyInFlight.has(flightKey)) return { ok: false, error: 'in_flight', message: 'Покупка этого лота уже оформляется.' };
+  buyInFlight.add(flightKey);
+  try {
+    return await buyCatalogAccountFlow(userId, accountId, opts);
+  } finally {
+    buyInFlight.delete(flightKey);
+  }
+}
+
+async function buyCatalogAccountFlow(userId, accountId, { confirm = false, confirmationToken = null, buyerAccountId = null, log = () => {} } = {}) {
   const user = getUserById(userId);
   if (!user) return { ok: false, error: 'no_user' };
   const raw = loadCatalog().find((r) => Number(r.id) === Number(accountId));
@@ -836,20 +845,24 @@ export async function refreshOrdersForUser(userId, { log = () => {}, details = t
 }
 
 export function checkWarrantyAlerts(userId, log = () => {}) {
+  const now = Date.now();
   const rows = db
     .prepare(
       "SELECT * FROM order_items WHERE user_id = ? AND warranty_at IS NOT NULL AND warranty_at > ? AND warranty_at <= ? AND warranty_notified_at IS NULL AND (live_status IS NULL OR live_status != 'dead')"
     )
-    .all(userId, Date.now(), Date.now() + 60 * 60_000);
+    // Ловим и недавно истёкшие гарантии: приложение могло быть закрыто в последний час.
+    .all(userId, now - 24 * 60 * 60_000, now + 60 * 60_000);
   for (const r of rows) {
+    const expired = r.warranty_at <= now;
+    const mins = Math.max(0, Math.round(Math.abs(r.warranty_at - now) / 60000));
     addNotification(
       'warranty',
-      'Гарантия заканчивается: заказ #' + r.order_id,
-      (r.persona || '—') + ' · осталось ' + Math.max(0, Math.round((r.warranty_at - Date.now()) / 60000)) + ' мин',
+      (expired ? 'Гарантия истекла: заказ #' : 'Гарантия заканчивается: заказ #') + r.order_id,
+      (r.persona || '—') + ' · ' + (expired ? 'истекла ' + mins + ' мин назад' : 'осталось ' + mins + ' мин'),
       { orderItemId: r.id }
     );
-    db.prepare('UPDATE order_items SET warranty_notified_at = ? WHERE id = ?').run(Date.now(), r.id);
-    log('[warranty] #' + r.id + ' скоро истекает');
+    db.prepare('UPDATE order_items SET warranty_notified_at = ? WHERE id = ?').run(now, r.id);
+    log('[warranty] #' + r.id + (expired ? ' истекла' : ' скоро истекает'));
   }
   return rows.length;
 }
@@ -957,38 +970,31 @@ export async function performRefund(userId, orderItemId) {
     .get(Number(orderItemId), userId);
   if (!row) return { ok: false, error: 'Позиция заказа не найдена.' };
   if (row.refunded_at) return { ok: false, error: 'Возврат уже оформлен.' };
+  const flightKey = userId + ':' + row.id;
+  if (refundInFlight.has(flightKey)) return { ok: false, error: 'in_flight', message: 'Возврат по этой позиции уже отправляется.' };
+  refundInFlight.add(flightKey);
   const now = Date.now();
   try {
-    const res = await site.refundOrderItem(revealToken(row.token), row.item_id);
-    db.prepare('INSERT INTO refund_requests (user_id, nfa_account_id, order_id, item_id, status, created_at, updated_at, error) VALUES (?,?,?,?,?,?,?,?)').run(
-      userId,
-      row.nfa_account_id,
-      String(row.order_id),
-      String(row.item_id),
-      'ok',
-      now,
-      now,
-      ''
-    );
-    db.prepare('UPDATE order_items SET dead_notified_at = COALESCE(dead_notified_at, ?) WHERE id = ?').run(now, row.id);
     try {
-      await refreshOrdersForUser(userId, { log: () => {} });
-    } catch {
-      /* ignore */
+      const res = await site.refundOrderItem(revealToken(row.token), row.item_id);
+      db.prepare(
+        'INSERT INTO refund_requests (user_id, nfa_account_id, order_id, item_id, status, created_at, updated_at, error) VALUES (?,?,?,?,?,?,?,?)'
+      ).run(userId, row.nfa_account_id, String(row.order_id), String(row.item_id), 'ok', now, now, '');
+      db.prepare('UPDATE order_items SET dead_notified_at = COALESCE(dead_notified_at, ?) WHERE id = ?').run(now, row.id);
+      try {
+        await refreshOrdersForUser(userId, { log: () => {} });
+      } catch {
+        /* ignore */
+      }
+      return { ok: true, result: res || null };
+    } catch (e) {
+      db.prepare(
+        'INSERT INTO refund_requests (user_id, nfa_account_id, order_id, item_id, status, created_at, updated_at, error) VALUES (?,?,?,?,?,?,?,?)'
+      ).run(userId, row.nfa_account_id, String(row.order_id), String(row.item_id), 'failed', now, now, String(e.message || e));
+      return { ok: false, error: e.message || 'Сайт не принял запрос возврата' };
     }
-    return { ok: true, result: res || null };
-  } catch (e) {
-    db.prepare('INSERT INTO refund_requests (user_id, nfa_account_id, order_id, item_id, status, created_at, updated_at, error) VALUES (?,?,?,?,?,?,?,?)').run(
-      userId,
-      row.nfa_account_id,
-      String(row.order_id),
-      String(row.item_id),
-      'failed',
-      now,
-      now,
-      String(e.message || e)
-    );
-    return { ok: false, error: e.message || 'Сайт не принял запрос возврата' };
+  } finally {
+    refundInFlight.delete(flightKey);
   }
 }
 export function bonusSummary(userId) {

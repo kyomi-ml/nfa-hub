@@ -172,7 +172,7 @@ export async function fetchFullCatalog(log = () => {}) {
       for (const r of arr) push(map, r);
       if (p % 10 === 0 || p === pages0) log(`каталог: страница ${p}/${pages0} · ${map.size}/${total0}`);
     }
-    return { accounts: [...map.values()], total: total0, slices: 1 };
+    return { accounts: [...map.values()], total: total0, slices: 1, complete: true };
   }
   let priceLo = Number(first?.price_range?.min),
     priceHi = Number(first?.price_range?.max);
@@ -197,6 +197,9 @@ export async function fetchFullCatalog(log = () => {}) {
     }
     if (depth > 48) {
       partial += 1;
+      const lim = await fetchSliceLimited(filters);
+      for (const r of lim.accounts) push(map, r);
+      log(`срез ${pLo}–${pHi} ₽ · ур.${lLo} · ч.${hLo}: предел глубины, беру ${lim.accounts.length}/${lim.total}`);
       return;
     }
     if (pLo < pHi) {
@@ -212,9 +215,10 @@ export async function fetchFullCatalog(log = () => {}) {
       return;
     }
     if (hLo < hHi) {
-      const mid = (hLo + hHi) / 2;
+      // Округление вниз: иначе диапазон часов (дробный) не сойдётся к одному значению и упрётся в глубину.
+      const mid = Math.floor((hLo + hHi) / 2);
       await collect(pLo, pHi, lLo, lHi, hLo, mid, depth + 1);
-      await collect(pLo, pHi, lLo, lHi, mid, hHi, depth + 1);
+      await collect(pLo, pHi, lLo, lHi, mid + 1, hHi, depth + 1);
       return;
     }
     // Дальше делить нечем: берём максимум доступных страниц и предупреждаем.
@@ -225,7 +229,8 @@ export async function fetchFullCatalog(log = () => {}) {
   }
   await collect(priceLo, priceHi, 0, LEVEL_MAX, 0, HOURS_MAX);
   log(`каталог собран: ${map.size} из ${total0} (срезов ${slices}${partial ? ', неполных ' + partial : ''})`);
-  return { accounts: [...map.values()], total: total0, slices };
+  // complete=false: часть срезов не поместилась в лимит API — такой каталог нельзя использовать для чистки.
+  return { accounts: [...map.values()], total: total0, slices, complete: partial === 0 };
 }
 
 export async function fetchNewAccounts(iso, log = () => {}) {
@@ -260,7 +265,6 @@ export const startOrdersCheck = (token) => userRequest(token, '/api/user/orders/
 export const getOrderDetail = (token, orderId) => userRequest(token, `/api/user/orders/${encodeURIComponent(orderId)}`);
 export const getReviewReward = (token) => userRequest(token, '/api/reviews/reward');
 export const getDraws = (token) => userRequest(token, '/api/draws');
-export const getTransactions = (token, limit = 1) => userRequest(token, '/api/user/transactions', { params: { limit } });
 export const createOrder = (token, body) => userRequest(token, '/api/orders', { method: 'POST', body });
 export const refundOrderItem = (token, itemId) =>
   userRequest(token, `/api/support/orders/items/${encodeURIComponent(itemId)}/refund`, { method: 'POST', body: {} });

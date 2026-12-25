@@ -21,19 +21,34 @@ const APP_VERSION = (() => {
     return '0';
   }
 })();
+function parseSemver(v) {
+  const m = String(v || '')
+    .replace(/^v/, '')
+    .match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+.*)?$/);
+  if (!m) return null;
+  return { nums: [+m[1], +m[2], +m[3]], pre: m[4] ? m[4].split('.') : [] };
+}
 function semverNewer(a, b) {
-  const pa = String(a || '')
-    .replace(/^v/, '')
-    .split('-')[0]
-    .split('.')
-    .map((x) => Number(x) || 0);
-  const pb = String(b || '')
-    .replace(/^v/, '')
-    .split('-')[0]
-    .split('.')
-    .map((x) => Number(x) || 0);
+  const pa = parseSemver(a);
+  const pb = parseSemver(b);
+  if (!pa || !pb) return false;
   for (let i = 0; i < 3; i += 1) {
-    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
+    if (pa.nums[i] !== pb.nums[i]) return pa.nums[i] > pb.nums[i];
+  }
+  if (!pa.pre.length && !pb.pre.length) return false;
+  if (!pa.pre.length) return true;
+  if (!pb.pre.length) return false;
+  for (let i = 0; i < Math.max(pa.pre.length, pb.pre.length); i += 1) {
+    const x = pa.pre[i],
+      y = pb.pre[i];
+    if (x === undefined) return false;
+    if (y === undefined) return true;
+    const nx = /^\d+$/.test(x),
+      ny = /^\d+$/.test(y);
+    if (nx && ny) {
+      if (+x !== +y) return +x > +y;
+    } else if (nx !== ny) return ny;
+    else if (x !== y) return x > y;
   }
   return false;
 }
@@ -65,7 +80,7 @@ async function checkForUpdates() {
     return { ok: false, error: 'network', message: e.message || 'Нет связи с GitHub' };
   }
 }
-import { addNotification, listNotifications, notificationsUnread, markNotificationsRead } from './notifications.js';
+import { addNotification, listNotifications, listRecentNotifications, notificationsUnread, markNotificationsRead } from './notifications.js';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -215,13 +230,52 @@ function armSseIdleShutdown() {
 function countNewSince(ms) {
   return db.prepare('SELECT COUNT(*) AS n FROM catalog WHERE added_at > 0 AND added_at >= ?').get(Date.now() - ms).n;
 }
+function countNewToday(tz = config.defaultTz) {
+  const now = Date.now();
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).formatToParts(
+      new Date(now)
+    );
+    const get = (type) => Number(parts.find((p) => p.type === type)?.value) || 0;
+    const since = now - ((get('hour') % 24) * 3600 + get('minute') * 60 + get('second')) * 1000;
+    return db.prepare('SELECT COUNT(*) AS n FROM catalog WHERE added_at > 0 AND added_at >= ?').get(since).n;
+  } catch {
+    return countNewSince(24 * 60 * 60_000);
+  }
+}
+
+// Небольшие настройки интерфейса хранятся на сервере, чтобы окно --app и вкладка браузера видели одно и то же.
+function readUiPrefs() {
+  try {
+    const p = JSON.parse(getMeta('ui_prefs', '{}'));
+    return p && typeof p === 'object' ? p : {};
+  } catch {
+    return {};
+  }
+}
+function saveUiPrefs(patch) {
+  const next = { ...readUiPrefs() };
+  if (patch.lang === 'ru' || patch.lang === 'en') next.lang = patch.lang;
+  if (typeof patch.quietHours === 'boolean') next.quietHours = patch.quietHours;
+  if (Number.isFinite(Number(patch.snoozeUntil))) next.snoozeUntil = Math.max(0, Math.floor(Number(patch.snoozeUntil)));
+  if (Number.isFinite(Number(patch.lastVisit))) next.lastVisit = Math.max(0, Math.floor(Number(patch.lastVisit)));
+  if (Array.isArray(patch.savedSearches)) {
+    next.savedSearches = patch.savedSearches.slice(0, 20).map((s) => ({
+      label: String(s?.label ?? '').slice(0, 200),
+      q: String(s?.q ?? '').slice(0, 200),
+      sort: String(s?.sort ?? 'value').slice(0, 30),
+    }));
+  }
+  setMeta('ui_prefs', JSON.stringify(next));
+  return next;
+}
 function detailStats() {
   const total = core.catalogCount();
   const known = db.prepare('SELECT COUNT(*) AS n FROM catalog WHERE detail_at IS NOT NULL').get().n;
   const queued = db.prepare('SELECT COUNT(*) AS n FROM detail_queue').get().n;
   return { total, known, queued };
 }
-function healthPayload() {
+function healthPayload(tz = config.defaultTz) {
   const d = detailStats();
   return {
     paused: runtime.paused,
@@ -237,7 +291,7 @@ function healthPayload() {
     details: d,
     new5m: countNewSince(5 * 60_000),
     newHour: countNewSince(60 * 60_000),
-    newToday: countNewSince(24 * 60 * 60_000),
+    newToday: countNewToday(tz),
   };
 }
 
@@ -250,19 +304,21 @@ function statePayload(user) {
     presets = core.listPresets(user.id);
   }
   const mapped = presets.map((p) => ({ id: p.id, name: p.name, filters: normalizeFilters(JSON.parse(p.filters)), active: p.id === userRow.active_preset_id }));
+  const tz = userRow.tz || config.defaultTz;
+  const matchCount = core.computeMatches(userRow).length;
   return {
     user: userPublic(userRow),
     presets: mapped,
     activePresetId: userRow.active_preset_id || null,
-    counts: { catalog: core.catalogCount(), matches: core.computeMatches(userRow).length, accounts: core.listNfaAccounts(user.id).length },
+    counts: { catalog: core.catalogCount(), matches: matchCount, accounts: core.listNfaAccounts(user.id).length },
     marks: core.listMarks(),
-    health: healthPayload(),
+    health: healthPayload(tz),
     notificationsUnread: notificationsUnread(),
     digest: {
-      newToday: countNewSince(24 * 60 * 60_000),
+      newToday: countNewToday(tz),
       newHour: countNewSince(3600_000),
       new5m: countNewSince(300_000),
-      matches: core.computeMatches(userRow).length,
+      matches: matchCount,
       orders: db.prepare('SELECT COUNT(*) AS n FROM orders WHERE user_id = ?').get(user.id).n,
       dead: db.prepare("SELECT COUNT(*) AS n FROM order_items WHERE user_id = ? AND live_status = 'dead'").get(user.id).n,
       refunds: db.prepare("SELECT COUNT(*) AS n FROM refund_requests WHERE user_id = ? AND status = 'ok'").get(user.id).n,
@@ -272,24 +328,26 @@ function statePayload(user) {
     version: APP_VERSION,
     configFile: config.configFile,
     dataDir: config.dataDir,
+    uiPrefs: readUiPrefs(),
   };
 }
 
 function afterFilterChange(user) {
-  const { matches } = core.syncUserMatches(user.id);
+  // Смена фильтра — это смена выборки, а не поток новых лотов: не шлём уведомление на каждый старый аккаунт.
+  const { matches } = core.syncUserMatches(user.id, { announce: false });
   emitEvent('matches', { userId: user.id });
   return matches.length;
 }
 
 function matchesPayload(user) {
-  core.syncUserMatches(user.id);
+  const { matches: found } = core.syncUserMatches(user.id);
   const when = new Map(
     db
       .prepare('SELECT account_id, matched_at FROM user_matches WHERE user_id = ?')
       .all(user.id)
       .map((r) => [r.account_id, r.matched_at])
   );
-  const matches = core.computeMatches(user).map((m) => ({ ...m, matchedAt: when.get(m.id) || null }));
+  const matches = found.map((m) => ({ ...m, matchedAt: when.get(m.id) || null }));
   return { matches, count: matches.length, now: Date.now() };
 }
 
@@ -344,9 +402,8 @@ function analyticsPayload(user) {
   const catalog = core.loadCatalog();
   const prices = catalog.map((r) => Number(r.price) || 0).filter(Boolean);
   const avgPrice = prices.length ? prices.reduce((a, b) => a + b, 0) / prices.length : null;
-  const today = dayInTz(now, tz);
   const digest = {
-    newToday: dayMap.get(today) || 0,
+    newToday: countNewToday(tz),
     newHour: countNewSince(3600_000),
     new5m: countNewSince(300_000),
     matches: core.computeMatches(user).length,
@@ -369,6 +426,12 @@ function analyticsPayload(user) {
     observations: rows.length,
     now,
   };
+}
+// Значение для CSV: экранируем кавычки и не даём Excel принять текст за формулу.
+function csvCell(v) {
+  let s = String(v ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g, '""') + '"';
 }
 function checksumFor(text, fileName) {
   for (const line of String(text || '').split(/\r?\n/)) {
@@ -478,8 +541,10 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, { ok: true, matchesCount: count });
   }
   if (pm && method === 'DELETE') {
+    const wasActive = Number(user.active_preset_id) === Number(pm[1]);
     const ok = core.deletePresetRow(user.id, Number(pm[1]));
     if (!ok) return fail(res, 400, 'cannot_delete', 'Нельзя удалить последний пресет');
+    if (wasActive) afterFilterChange(user);
     return sendJson(res, 200, { ok: true });
   }
   const pa = p.match(/^\/api\/presets\/(\d+)\/activate$/);
@@ -515,12 +580,15 @@ async function handleApi(req, res, url) {
     res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
     return res.end(text);
   }
-  if (method === 'GET' && p === '/api/notifications')
+  if (method === 'GET' && p === '/api/notifications') {
+    const limit = Number(url.searchParams.get('limit')) || 50;
     return sendJson(res, 200, {
-      notifications: listNotifications({ after: Number(url.searchParams.get('after')) || 0, limit: Number(url.searchParams.get('limit')) || 50 }),
+      notifications:
+        url.searchParams.get('tail') === '1' ? listRecentNotifications(limit) : listNotifications({ after: Number(url.searchParams.get('after')) || 0, limit }),
       unread: notificationsUnread(),
       latestId: db.prepare('SELECT COALESCE(MAX(id), 0) AS n FROM notifications').get().n,
     });
+  }
   if (method === 'POST' && p === '/api/notifications/read') {
     const b = await readBody(req);
     markNotificationsRead(b.upTo == null ? null : Number(b.upTo));
@@ -562,12 +630,11 @@ async function handleApi(req, res, url) {
         'SELECT i.order_id, i.item_id, i.persona, i.price, i.status, i.live_status, i.refunded_at, i.warranty_at, i.note FROM order_items i WHERE i.user_id = ? ORDER BY i.id DESC'
       )
       .all(user.id);
-    const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
     const csv = [
       'order_id,item_id,persona,price,status,live_status,refunded_at,warranty_at,note',
       ...rows.map((r) =>
         [r.order_id, r.item_id, r.persona, r.price, r.status, r.live_status, r.refunded_at, r.warranty_at ? new Date(r.warranty_at).toISOString() : '', r.note]
-          .map(esc)
+          .map(csvCell)
           .join(',')
       ),
     ].join('\n');
@@ -578,10 +645,9 @@ async function handleApi(req, res, url) {
     const rows = db
       .prepare('SELECT order_id, item_id, status, created_at, updated_at, error FROM refund_requests WHERE user_id = ? ORDER BY id DESC')
       .all(user.id);
-    const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
     const csv = [
       'order_id,item_id,status,created_at,updated_at,error',
-      ...rows.map((r) => [r.order_id, r.item_id, r.status, r.created_at, r.updated_at, r.error].map(esc).join(',')),
+      ...rows.map((r) => [r.order_id, r.item_id, r.status, r.created_at, r.updated_at, r.error].map(csvCell).join(',')),
     ].join('\n');
     res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="nfa-refunds.csv"' });
     return res.end('\uFEFF' + csv);
@@ -736,6 +802,7 @@ async function handleApi(req, res, url) {
         lastScanMs: Number(getMeta('last_scan_ms', 0)) || null,
         deltaCursor: getMeta('delta_cursor', null),
         catalogTotal: Number(getMeta('catalog_last_total', 0)) || null,
+        lastScanComplete: getMeta('last_scan_complete', null) === '1',
       },
       publicUrl: config.publicUrl,
       timezone: config.defaultTz,
@@ -893,6 +960,10 @@ async function handleApi(req, res, url) {
     return fs.createReadStream(f).pipe(res);
   }
 
+  if (method === 'PATCH' && p === '/api/me/prefs') {
+    const b = await readBody(req);
+    return sendJson(res, 200, { ok: true, uiPrefs: saveUiPrefs(b || {}) });
+  }
   if (method === 'PATCH' && p === '/api/me') {
     const b = await readBody(req);
     if (b.tz !== undefined) {
@@ -916,15 +987,17 @@ async function serveStatic(req, res, url) {
     return fail(res, 400, 'bad_path', 'Плохой путь');
   }
   if (rel === '/' || rel === '') rel = '/index.html';
-  const file = path.resolve(config.staticDir, '.' + rel);
-  if (!file.startsWith(config.staticDir)) return fail(res, 403, 'forbidden', 'forbidden');
+  let file = path.resolve(config.staticDir, '.' + rel);
+  const inside = path.relative(config.staticDir, file);
+  if (inside.startsWith('..') || path.isAbsolute(inside)) return fail(res, 403, 'forbidden', 'forbidden');
   let data;
   try {
     data = await fsp.readFile(file);
   } catch {
     if (path.extname(rel) === '') {
       try {
-        data = await fsp.readFile(path.join(config.staticDir, 'index.html'));
+        file = path.join(config.staticDir, 'index.html');
+        data = await fsp.readFile(file);
       } catch {
         return fail(res, 404, 'not_found', 'UI не собран');
       }
@@ -933,9 +1006,10 @@ async function serveStatic(req, res, url) {
   const ext = path.extname(file).toLowerCase();
   res.writeHead(200, {
     'content-type': MIME[ext] || 'application/octet-stream',
+    'content-length': data.length,
     'cache-control': ext === '.html' ? 'no-cache' : rel.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
   });
-  res.end(data);
+  res.end(req.method === 'HEAD' ? undefined : data);
 }
 
 const SECURITY_HEADERS = {
@@ -946,10 +1020,24 @@ const SECURITY_HEADERS = {
   'content-security-policy':
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'",
 };
+const LOCAL_HOSTNAMES = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
+// Защита от DNS rebinding: браузер может прийти на 127.0.0.1 с чужим Host (evil.example).
+function hostAllowed(hostHeader) {
+  let u;
+  try {
+    u = new URL('http://' + String(hostHeader || ''));
+  } catch {
+    return false;
+  }
+  if (String(u.port || '80') !== String(config.port)) return false;
+  const hn = u.hostname.toLowerCase();
+  return LOCAL_HOSTNAMES.has(hn) || String(config.host).toLowerCase() === hn;
+}
 const server = http.createServer(async (req, res) => {
   try {
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
     const url = new URL(req.url || '/', 'http://localhost');
+    if (!config.allowLan && !hostAllowed(req.headers.host)) return fail(res, 403, 'bad_host', 'NFA Hub принимает запросы только по локальному адресу');
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       const origin = req.headers.origin;
       if (origin) {
@@ -1188,7 +1276,11 @@ async function main() {
     return;
   }
   initRatesFromDb();
-  if (process.env.NFA_DISABLE_NETWORK !== '1') await loadRates().catch((e) => logLine('[rates] ' + e.message));
+  if (process.env.NFA_DISABLE_NETWORK !== '1') {
+    await loadRates().catch((e) => logLine('[rates] ' + e.message));
+    // loadRates сам не чаще раза в 12 часов; этот таймер просто регулярно даёт ему шанс.
+    setInterval(() => loadRates().catch((e) => logLine('[rates] ' + e.message)), 60 * 60_000).unref?.();
+  }
   localUser();
   server.on('error', (e) => {
     if (e.code === 'EADDRINUSE') {

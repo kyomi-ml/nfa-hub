@@ -80,6 +80,3 @@ export function dayInTz(ms, tz = config.defaultTz) {
     return new Date(ms).toISOString().slice(0, 10);
   }
 }
-export function nowMs() {
-  return Date.now();
-}

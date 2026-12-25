@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,6 +18,18 @@ function freePort() {
       const p = s.address().port;
       s.close(() => resolve(p));
     });
+  });
+}
+function rawRequest(port, { path: pathname, method = 'GET', headers = {}, body = '' }) {
+  return new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port, path: pathname, method, headers }, (res) => {
+      let text = '';
+      res.on('data', (d) => (text += d));
+      res.on('end', () => resolve({ status: res.statusCode, body: text }));
+    });
+    req.on('error', reject);
+    if (body) req.write(body);
+    req.end();
   });
 }
 
@@ -69,6 +82,28 @@ test('local API: auto profile, onboarding, CSRF, marks, analytics, backup, attac
     assert.equal(health.local, true);
     const me = await (await fetch(base + '/api/me')).json();
     assert.equal(me.user.onboarded, false);
+    // DNS rebinding: чужой Host с совпадающим Origin должен отбиваться.
+    const evilBody = JSON.stringify({ accountId: 555555, state: 'favorite' });
+    const evil = await rawRequest(port, {
+      path: '/api/marks',
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'content-length': String(Buffer.byteLength(evilBody)),
+        origin: 'http://evil.example:' + port,
+        host: 'evil.example:' + port,
+      },
+      body: evilBody,
+    });
+    assert.equal(evil.status, 403);
+    assert.equal((await (await fetch(base + '/api/marks')).json()).marks[555555], undefined);
+    const goodMark = await rawRequest(port, {
+      path: '/api/marks',
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(evilBody)), origin: base, host: '127.0.0.1:' + port },
+      body: evilBody,
+    });
+    assert.equal(goodMark.status, 200);
     assert.ok(me.version);
     assert.ok(me.configFile);
     const bad = await fetch(base + '/api/onboarding', {
@@ -86,6 +121,15 @@ test('local API: auto profile, onboarding, CSRF, marks, analytics, backup, attac
     assert.equal((await on.json()).ok, true);
     const me2 = await (await fetch(base + '/api/me')).json();
     assert.equal(me2.user.onboarded, true);
+    const prefResp = await fetch(base + '/api/me/prefs', {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ quietHours: true, savedSearches: [{ label: 'x', q: 'rust', sort: 'value' }] }),
+    });
+    assert.equal(prefResp.status, 200);
+    assert.equal((await prefResp.json()).uiPrefs.quietHours, true);
+    const me3 = await (await fetch(base + '/api/me')).json();
+    assert.equal(me3.uiPrefs.savedSearches[0].q, 'rust');
     const mark = await (
       await fetch(base + '/api/marks', {
         method: 'POST',

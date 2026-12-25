@@ -6,7 +6,7 @@
 
 - Базовый путь: `/api/...`. Тела запросов — JSON (`Content-Type: application/json`), лимит по умолчанию 2 МБ; загрузка вложений — отдельный лимит 8 МБ.
 - Ответы — JSON; ошибки имеют вид `{"error":"code","message":"..."}` и HTTP-статус 4xx/5xx.
-- Для не-GET запроса с заголовком `Origin` его host должен совпадать с `Host` запроса; иначе `403 bad_origin`.
+- Для не-GET запроса с заголовком `Origin` его host должен совпадать с `Host` запроса; иначе `403 bad_origin`. Запросы с не-loopback `Host` отклоняются (`403 bad_host`) — это защита от DNS rebinding; при `NFA_ALLOW_LAN=1` проверка выключена.
 - Все ответы получают заголовки `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy` и CSP.
 - Администратор — единственный локальный профиль; `is_admin` всегда 1, все `/api/admin/*` проверяют это.
 - Время — Unix-миллисекунды, если не сказано иное. CSV отдаются с BOM.
@@ -16,8 +16,9 @@
 | Метод и путь | Описание |
 |---|---|
 | `GET /api/health` | `{ok:true, ts, local:true}` — проверка жизни |
-| `GET /api/me` | Состояние профиля: пользователь, фильтры, пресеты, матчи, watchlist, метки, настройки, статистика. Основной bootstrap UI |
+| `GET /api/me` | Состояние профиля: пользователь, фильтры, пресеты, матчи, watchlist, метки, настройки, статистика, `uiPrefs`. Основной bootstrap UI |
 | `PATCH /api/me` | Сменить часовой пояс: `{tz}` (IANA, проверяется) |
+| `PATCH /api/me/prefs` | Общие настройки интерфейса: любые из `{lang, quietHours, snoozeUntil, lastVisit, savedSearches}`; возвращает `{ok, uiPrefs}` |
 | `POST /api/onboarding` | Сохранить первый пресет и завершить онбординг: `{name?, filters}`; возвращает `matchesCount` |
 | `GET /api/events` | SSE-поток; клиент перезагружает состояние по событиям. Подключение учитывается автостопом |
 | `POST /api/shutdown` | Штатно остановить сервер (только админ). Сначала ответ `ok`, затем выход |
@@ -46,7 +47,7 @@
 | `DELETE /api/watchlist/:accountId` | Убрать из watchlist |
 | `GET /api/marks` | `{marks}` — все метки (favorite/hidden/bought) |
 | `POST /api/marks` | `{accountId, state}`; `state:null` снимает метку |
-| `GET /api/notifications?after=&limit=` | Уведомления после id; `{notifications, unread, latestId}` |
+| `GET /api/notifications?after=&limit=` | Уведомления после id; `{notifications, unread, latestId}`. `?tail=1&limit=N` — последние N (для панели центра) |
 | `POST /api/notifications/read` | `{upTo?}` — отметить прочитанными (без `upTo` — все) |
 | `GET /api/tray/notifications` | Текстовый формат для трея: первая строка `latest\tN`, затем строки `id\tkind\ttitle\tbody`; `?after=N` |
 

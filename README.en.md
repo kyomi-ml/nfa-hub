@@ -15,7 +15,7 @@ Local Windows dashboard and scanner for the nfaaccounts.com catalog. No cloud, a
 
 ## Run
 
-1. Download the latest `NFA-Hub-2.4.1.msi` or portable `NFA-Hub.exe` from Releases.
+1. Download the latest `NFA-Hub-2.4.2.msi` or portable `NFA-Hub.exe` from Releases.
 2. MSI installs per user and adds two Start Menu shortcuts: `NFA Hub` (Edge/Chrome `--app` window) and `NFA Hub (browser tab)`.
 3. From source (Node.js 24+): `npm ci`, `npm run web:build`, `start-local.bat`.
 4. Offline demo: `start-demo.bat`.

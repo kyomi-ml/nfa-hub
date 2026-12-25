@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { logLine } from './runtime.js';
 
 const PREFIX = 'dpapi1:';
 const cache = new Map();
@@ -28,7 +29,8 @@ export function protectToken(plain) {
     const enc = PREFIX + runPowerShell(PROTECT, String(plain));
     cache.set(enc, String(plain));
     return enc;
-  } catch {
+  } catch (e) {
+    logLine('[secrets] DPAPI не смог зашифровать токен — значение сохранено как есть: ' + (e?.message || e));
     return plain;
   }
 }
@@ -47,7 +49,4 @@ export function revealToken(stored) {
 
 export function isProtectedToken(stored) {
   return Boolean(stored && String(stored).startsWith(PREFIX));
-}
-export function tokenPrefix() {
-  return PREFIX;
 }

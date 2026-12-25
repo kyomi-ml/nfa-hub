@@ -4,16 +4,19 @@
 
 ## Unit и integration (`npm test`)
 
-`node --test` находит файлы `test/*.test.js`. На 2.4.1 — 11 тестов в 6 файлах:
+`node --test` находит файлы `test/*.test.js`. На 2.4.2 — 19 тестов в 9 файлах:
 
 | Файл | Что проверяет |
 |---|---|
 | `filters.test.js` | значения по умолчанию, `derive`, `matchCatalog` (все группы фильтров/сортировка), country/guard после обогащения, `rankBuyers`, `viewAccount` |
-| `notifications.test.js` | добавление, курсор `after`, unread, отметка прочитанными |
+| `notifications.test.js` | добавление, курсор `after`, unread, отметка прочитанными, последние N (`listRecentNotifications`) |
 | `secrets.test.js` | roundtrip `user_token` (DPAPI на Windows, plain fallback на других ОС) |
+| `backup-key.test.js` | нечитаемый `backup.key` не перезаписывается, старые `.enc` остаются расшифровываемыми |
 | `auto-stop.integration.test.js` | автостоп после отключения последнего SSE-клиента с grace-задержкой |
-| `api.integration.test.js` | локальный API: профиль, онбординг, Origin/CSRF-отказ, метки, аналитика, бэкап, валидация вложения, shutdown |
+| `api.integration.test.js` | локальный API: профиль, онбординг, Origin/CSRF-отказ, отказ чужому Host (DNS rebinding), метки, `/api/me/prefs`, аналитика, бэкап, валидация вложения, shutdown |
 | `restore.integration.test.js` | создаёт зашифрованный бэкап, меняет данные, восстанавливает при следующем старте и проверяет сохранность |
+| `money-paths.integration.test.js` | покупка (409 → подтверждение, параллельная покупка), параллельный возврат, истёкшая гарантия, тихий посев совпадений |
+| `scan-completeness.integration.test.js` | неполный полный обход не удаляет невидимые лоты; полный снова чистит выбывшие |
 
 ```powershell
 npm test
@@ -60,7 +63,7 @@ Release (`v*`) — `.github/workflows/release.yml`: lint → test → web build 
 - `npm run format:check` — Prettier.
 - `npm run live:check` — read-only проверка реального `user_token`: `NFA_LIVE_TOKEN=... npm run live:check` (читает `/api/user/me`, `/api/community/me`, первые заказы; ничего не меняет). Не запускай в CI с реальным токеном без секрета.
 - `node scripts/check-portable.mjs dist/NFA-Hub.exe` — проверяет PE certificate table, padding и ZIP-header встроенного payload; обязателен после подписи portable EXE.
-- 11 unit/integration-тестов и 5 E2E-сценариев; smoke подписанного EXE выполняется только в release workflow (на Windows runner).
+- 19 unit/integration-тестов и 5 E2E-сценариев; smoke подписанного EXE выполняется только в release workflow (на Windows runner).
 
 ## Что добавлять
 

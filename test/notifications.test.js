@@ -36,3 +36,14 @@ test('notifications: add, list after cursor, unread and mark read', () => {
   n.markNotificationsRead();
   assert.equal(n.notificationsUnread(), 0);
 });
+
+test('listRecentNotifications: последние N по возрастанию id', () => {
+  for (let i = 0; i < 150; i += 1) n.addNotification('match', 'm' + i, '');
+  const recent = n.listRecentNotifications(100);
+  assert.equal(recent.length, 100);
+  assert.equal(recent[0].title, 'm50');
+  assert.equal(recent[recent.length - 1].title, 'm149');
+  const all = n.listNotifications({ after: 0, limit: 200 });
+  assert.equal(all.length, 152);
+  assert.equal(all[0].title, 'Первый');
+});

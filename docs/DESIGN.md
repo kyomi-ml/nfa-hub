@@ -32,6 +32,6 @@
 8. **Visuals.** `Sky` удалён; лендинг показывает настоящий скриншот приложения; social preview 1280×640 пересобран в той же палитре.
 9. **Motion.** Бесконечные анимации удалены; остались короткие hover/focus переходы и один fade/rise у тоста; `prefers-reduced-motion` выключает всё.
 
-Проверено: computed styles рендера — 0 градиентов, вес текста ≤ 600, фон `rgb(22,21,19)`, карточки `rgb(28,26,24)`; 11 unit/integration и 5 Playwright-сценариев зелёные.
+Проверено: computed styles рендера — 0 градиентов, вес текста ≤ 600, фон `rgb(22,21,19)`, карточки `rgb(28,26,24)`; 19 unit/integration и 5 Playwright-сценариев зелёные.
 
 Оригинал скилла: https://github.com/heydamir/unslop

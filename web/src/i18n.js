@@ -66,6 +66,13 @@ export function setLang(lang) {
 export function toggleLang() {
   const next = currentLang() === 'en' ? 'ru' : 'en';
   setLang(next);
+  try {
+    fetch('/api/me/prefs', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: next }), keepalive: true }).catch(
+      () => {}
+    );
+  } catch {
+    /* ignore */
+  }
   window.location.reload();
 }
 

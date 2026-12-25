@@ -1,6 +1,6 @@
 # Диагностика и решение проблем
 
-Начни с трёх вещей: версия в футере (2.4.1), `%LOCALAPPDATA%\NFAHub\server-err.log`, `%TEMP%\NFA-Hub-launcher-error.txt`. Логи также видны в Админке.
+Начни с трёх вещей: версия в футере (2.4.2), `%LOCALAPPDATA%\NFAHub\server-err.log`, `%TEMP%\NFA-Hub-launcher-error.txt`. Логи также видны в Админке.
 
 ## EXE не запускается / окно не открывается
 
@@ -71,7 +71,7 @@ AUTO_STOP_ON_TAB_CLOSE=0
 
 ## MSI не установился / ошибка 1603
 
-Закрой установленное приложение, проверь свободное место и права на `%LOCALAPPDATA%\Programs\NFAHub`. Запусти `msiexec /i NFA-Hub-2.4.1.msi /l*v "%TEMP%\nfa-msi.log"` и смотри лог. Для удаления: «Приложения Windows» или `msiexec /x {7C3C5A65-6E26-4A7A-9C44-7A9F472C1E71}`.
+Закрой установленное приложение, проверь свободное место и права на `%LOCALAPPDATA%\Programs\NFAHub`. Запусти `msiexec /i NFA-Hub-2.4.2.msi /l*v "%TEMP%\nfa-msi.log"` и смотри лог. Для удаления: «Приложения Windows» или `msiexec /x {7C3C5A65-6E26-4A7A-9C44-7A9F472C1E71}`.
 
 ## После закрытия вкладки остался `node.exe`/трей
 

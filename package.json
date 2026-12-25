@@ -1,6 +1,6 @@
 {
   "name": "nfa-hub",
-  "version": "2.4.1",
+  "version": "2.4.2",
   "private": false,
   "type": "module",
   "description": "NFA Hub — локальный дашборд и сканер каталога nfaaccounts.com",
@@ -25,11 +25,8 @@
   "dependencies": {
     "@ui-sdk/core": "^0.1.0-beta.13",
     "@ui-sdk/react": "^0.1.0-beta.13",
-    "class-variance-authority": "^0.7.1",
-    "radix-ui": "^1.9.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "tailwind-merge": "^3.7.3"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

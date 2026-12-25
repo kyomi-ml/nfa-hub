@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.4.2 — 2026-12-25
+
+### Fixed
+- Local API: requests with a non-loopback `Host` are rejected (DNS-rebinding protection). The Origin check alone could be satisfied by an attacker-controlled host.
+- Notification center loads the newest 100 items (new `?tail=1` mode) instead of the first 100; polling follows the last received id and drains bursts larger than the page limit.
+- A partial full scan no longer deletes catalog rows it did not see. Hour slicing uses integer midpoints, so an equal-hours bucket no longer hits the depth limit and disappears.
+- `backup.key` is never silently replaced when it cannot be decrypted: backup creation fails with a clear error instead of making old `.enc` backups unreadable. Encryption failures leave a log line.
+- Warranty alerts also cover warranties that expired while the app was closed (up to 24 h late) and say «истекла».
+- Currency rates refresh hourly (the existing 12 h guard in `loadRates` decides when to fetch) instead of only at startup.
+- Concurrent refund or purchase requests for the same item now return `in_flight`; the site is called once.
+- Changing a filter or completing onboarding no longer sends a notification per already existing match. New lots still notify.
+- `syncUserMatches` enqueues details only for fresh matches; `statePayload` computes matches once and `matchesPayload` reuses the sync result.
+- «Today new» digest uses the calendar day in the user's timezone in both places; CSV export escapes formula-leading cells; static path check uses `path.relative`; HEAD has no body; semver comparison handles prereleases.
+
+### Added
+- `PATCH /api/me/prefs` and `uiPrefs` in `GET /api/me`: language, quiet hours, snooze, last visit and saved searches are stored in the DB and shared by the app-window shortcut and the browser-tab shortcut (localStorage is migrated on first boot).
+- `GET /api/notifications?tail=1&limit=N` returns the newest notifications.
+- Service worker caches the app shell (network first), so the shell opens offline.
+- 8 new tests (19 total): DNS-rebinding Host check, notification tail, backup key, buy confirm + parallel buy, parallel refund, expired warranty, silent match seeding, partial full scan.
+
+### Removed
+- 22 unused liquid-glass source files (~8.9k lines) and three unused dependencies (`class-variance-authority`, `radix-ui`, `tailwind-merge`).
+
+
 ## 2.4.1 — 2026-12-25
 
 ### Documentation

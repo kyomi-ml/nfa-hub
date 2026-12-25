@@ -3,6 +3,7 @@ import { GlassCard, GlassButton, GlassTabs } from './components/liquid-glass';
 import FiltersForm from './FiltersForm.jsx';
 import { api, post, fmtNum, fmtDate, fmtTime, timeAgo, CopyButton, setDisplayTz } from './ui.jsx';
 import { currentLang, toggleLang } from './i18n.js';
+import { saveUiPrefs } from './prefs.js';
 
 function StatStrip({ items }) {
   return (
@@ -158,6 +159,7 @@ function MatchesTab({ boot, matches, accountsData, loading, onBuy, setTab, onRef
     } catch {
       /* ignore */
     }
+    saveUiPrefs({ lastVisit: Date.now() });
   }, []);
   const [onlyNew, setOnlyNew] = useState(false);
   const [onlyFav, setOnlyFav] = useState(false);
@@ -329,6 +331,7 @@ function CatalogTab({ catalog, query, setQuery, onBuy, loading, onCompare, compa
     } catch {
       /* ignore */
     }
+    saveUiPrefs({ savedSearches: next });
   }
   function useSaved(s) {
     setQ(s.q);
@@ -342,6 +345,7 @@ function CatalogTab({ catalog, query, setQuery, onBuy, loading, onCompare, compa
     } catch {
       /* ignore */
     }
+    saveUiPrefs({ savedSearches: next });
   }
   const rows = catalog?.rows || [];
   return (
@@ -1163,7 +1167,8 @@ function AccountsTab({ boot, accountsData, refreshAll }) {
             </ol>
             <p className="muted text-xs mt-2">Токен бесплатный; API-ключ за 1000 ₽ не нужен. Никому не пересылай user_token.</p>
             <p className="muted text-xs mt-1">
-              user_token хранится локально в SQLite (папка data в AppData) в открытом виде. Не передавай файл базы и не открывай порт в сеть (HOST=0.0.0.0) без
+              user_token шифруется на этом компьютере через Windows DPAPI (CurrentUser) и хранится в SQLite в зашифрованном виде. На другом ПК или под другой
+              учётной записью Windows он не расшифруется — привяжи токен заново. Не передавай файл базы и не открывай порт в сеть (HOST=0.0.0.0) без
               авторизации.
             </p>
           </details>
@@ -1393,7 +1398,7 @@ function FiltersTab({ boot, refreshAll }) {
           <h1>Фильтры подбора</h1>
           <p>
             Всё, что можно вычислить из каталога nfaaccounts.com. Фильтры применяются после полного сбора каталога; по совпадениям приходят уведомления в центр
-            уведомлений — включая старые аккаунты после смены настроек.
+            уведомлений. Смена фильтра пересчитывает совпадения без уведомлений, новые лоты присылают их как обычно.
           </p>
         </div>
       </div>
@@ -2339,9 +2344,16 @@ export default function Dashboard({ boot, refreshBoot, onShutdown }) {
   async function pollNotifications() {
     if (lastNotifRef.current == null) return;
     try {
-      const r = await api('/api/notifications?after=' + lastNotifRef.current + '&limit=50');
-      if (r.latestId != null) lastNotifRef.current = r.latestId;
-      const arr = r.notifications || [];
+      let arr = [];
+      // Курсор двигаем по последней реально полученной записи; пачку больше лимита добираем.
+      for (let page = 0; page < 20; page += 1) {
+        const r = await api('/api/notifications?after=' + lastNotifRef.current + '&limit=100');
+        const batch = r.notifications || [];
+        if (!batch.length) break;
+        arr = arr.concat(batch);
+        lastNotifRef.current = batch[batch.length - 1].id;
+        if (batch.length < 100) break;
+      }
       if (!arr.length) return;
       const last = arr[arr.length - 1];
       setNotifList((prev) => [...prev, ...arr].slice(-100));
@@ -2545,7 +2557,7 @@ export default function Dashboard({ boot, refreshBoot, onShutdown }) {
   }
   async function openNotifications() {
     try {
-      const r = await api('/api/notifications?after=0&limit=100');
+      const r = await api('/api/notifications?tail=1&limit=100');
       setNotifList(r.notifications || []);
       lastNotifRef.current = Math.max(Number(lastNotifRef.current) || 0, Number(r.latestId) || 0);
     } catch {
@@ -2815,6 +2827,7 @@ export default function Dashboard({ boot, refreshBoot, onShutdown }) {
           } catch {
             /* ignore */
           }
+          saveUiPrefs({ quietHours: nv });
         }}
         onSnooze={() => {
           const t = Date.now() + 3600000;
@@ -2824,6 +2837,7 @@ export default function Dashboard({ boot, refreshBoot, onShutdown }) {
           } catch {
             /* ignore */
           }
+          saveUiPrefs({ snoozeUntil: t });
         }}
       />
       {toast ? (

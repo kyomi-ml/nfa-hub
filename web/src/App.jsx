@@ -1,17 +1,31 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { GlassStyles } from './components/liquid-glass';
 import { api } from './ui.jsx';
 import { Onboarding } from './Auth.jsx';
 import Dashboard from './Dashboard.jsx';
+import { applyUiPrefs, pushLocalUiPrefs } from './prefs.js';
+import { currentLang, setLang } from './i18n.js';
 
 export default function App() {
   const [boot, setBoot] = useState(null);
   const [phase, setPhase] = useState('loading');
   const [err, setErr] = useState('');
+  const prefsApplied = useRef(false);
 
   async function refreshBoot() {
     try {
       const b = await api('/api/me');
+      if (!prefsApplied.current) {
+        prefsApplied.current = true;
+        const before = currentLang();
+        applyUiPrefs(b.uiPrefs);
+        if (b.uiPrefs?.lang && b.uiPrefs.lang !== before) {
+          setLang(b.uiPrefs.lang);
+          window.location.reload();
+          return b;
+        }
+        if (!b.uiPrefs || Object.keys(b.uiPrefs).length === 0) pushLocalUiPrefs();
+      }
       setBoot(b);
       setPhase('app');
       setErr('');

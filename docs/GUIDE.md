@@ -1,6 +1,6 @@
 # Руководство пользователя NFA Hub
 
-Версия 2.4.1. Это полное описание того, что видно в интерфейсе и что происходит после нажатия кнопок. Технические детали — в [CONFIGURATION.md](CONFIGURATION.md), [API.md](API.md), [DATABASE.md](DATABASE.md).
+Версия 2.4.2. Это полное описание того, что видно в интерфейсе и что происходит после нажатия кнопок. Технические детали — в [CONFIGURATION.md](CONFIGURATION.md), [API.md](API.md), [DATABASE.md](DATABASE.md).
 
 ## Что такое NFA Hub
 
@@ -12,7 +12,7 @@ NFA Hub — локальное приложение для Windows. Оно со�
 
 ### MSI (рекомендуется)
 
-1. Скачай `NFA-Hub-2.4.1.msi` из [Releases](https://github.com/kyomi-ml/nfa-hub/releases/latest).
+1. Скачай `NFA-Hub-2.4.2.msi` из [Releases](https://github.com/kyomi-ml/nfa-hub/releases/latest).
 2. Запусти установщик: он ставит файлы в `%LOCALAPPDATA%\Programs\NFAHub` без прав администратора.
 3. В меню «Пуск» появятся два ярлыка:
    - **NFA Hub** — отдельное окно Edge/Chrome в режиме `--app` (без вкладок и адресной строки);

@@ -7,20 +7,38 @@ import { protectToken, revealToken } from './secrets.js';
 const KEY_FILE = path.join(config.dataDir, 'backup.key');
 const MAGIC = Buffer.from('NFABK1');
 
-function getKey() {
+// Читает существующий ключ. Файл есть, но не расшифровался — это ошибка, а не повод создать новый ключ:
+// иначе старые .sqlite.enc навсегда перестанут открываться.
+function loadKey() {
+  let stored;
   try {
-    if (fs.existsSync(KEY_FILE)) {
-      const h = revealToken(fs.readFileSync(KEY_FILE, 'utf8').trim());
-      if (/^[0-9a-f]{64}$/i.test(h)) return Buffer.from(h, 'hex');
-    }
-  } catch {
-    /* recreate below */
+    stored = fs.readFileSync(KEY_FILE, 'utf8').trim();
+  } catch (e) {
+    if (e.code === 'ENOENT') return null;
+    throw new Error('Не удалось прочитать ключ бэкапов: ' + (e.message || e), { cause: e });
   }
+  const h = revealToken(stored);
+  if (!/^[0-9a-f]{64}$/i.test(h)) {
+    throw new Error(
+      'Не удалось расшифровать data/backup.key. Файл оставлен без изменений: новые бэкапы не создаются, старые ещё можно открыть с исходным ключом.'
+    );
+  }
+  return Buffer.from(h, 'hex');
+}
+
+function getKey() {
+  const existing = loadKey();
+  if (existing) return existing;
   const key = randomBytes(32);
   try {
-    fs.writeFileSync(KEY_FILE, protectToken(key.toString('hex')));
-  } catch {
-    /* ignore */
+    fs.writeFileSync(KEY_FILE, protectToken(key.toString('hex')), { flag: 'wx' });
+  } catch (e) {
+    // Параллельный процесс успел создать ключ — читаем его, а не перезаписываем.
+    if (e.code === 'EEXIST') {
+      const raced = loadKey();
+      if (raced) return raced;
+    }
+    throw new Error('Не удалось сохранить новый ключ бэкапов: ' + (e.message || e), { cause: e });
   }
   return key;
 }
@@ -37,7 +55,9 @@ export function decryptBackup(buffer) {
   const iv = buffer.subarray(6, 18);
   const tag = buffer.subarray(18, 34);
   const enc = buffer.subarray(34);
-  const decipher = createDecipheriv('aes-256-gcm', getKey(), iv);
+  const key = loadKey();
+  if (!key) throw new Error('Нет ключа бэкапов (data/backup.key) — расшифровать нельзя');
+  const decipher = createDecipheriv('aes-256-gcm', key, iv);
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(enc), decipher.final()]);
 }

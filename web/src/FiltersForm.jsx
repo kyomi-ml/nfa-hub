@@ -175,7 +175,7 @@ export default function FiltersForm({ initial, onSubmit, submitLabel = 'Сохр
         </button>
         {msg ? <span className="chip">{msg}</span> : null}
         <span className="muted text-xs">
-          Фильтры применяются после полного сбора каталога; при изменении придут уведомления по старым подходящим аккаунтам.
+          Фильтры применяются после полного сбора каталога; смена фильтра пересчитывает совпадения без уведомлений — уведомления приходят только о новых лотах.
         </span>
       </div>
     </form>
