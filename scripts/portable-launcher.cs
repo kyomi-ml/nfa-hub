@@ -98,10 +98,24 @@ static class Program
         using (FileStream fs = new FileStream(exe, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
         {
             if (fs.Length < 16) throw new Exception("Bad executable");
-            fs.Seek(-8, SeekOrigin.End);
-            long payloadLen = ReadInt64(fs);
-            if (payloadLen <= 0 || payloadLen > fs.Length - 8) throw new Exception("Bad payload length");
-            long offset = fs.Length - 8 - payloadLen;
+            long dataEnd = fs.Length;
+            long certOffset = GetCertificateTableOffset(fs);
+            if (certOffset > 0 && certOffset < fs.Length) dataEnd = certOffset;
+            long payloadLen = 0;
+            long offset = -1;
+            // Authenticode appends its certificate table on an 8-byte boundary, so 0..7
+            // padding bytes can sit between the payload trailer and the certificate.
+            for (int pad = 0; pad < 8 && offset < 0; pad++)
+            {
+                long end = dataEnd - pad;
+                if (end < 16) break;
+                byte[] lenBytes = ReadAt(fs, end - 8, 8);
+                long candidate = BitConverter.ToInt64(lenBytes, 0);
+                if (candidate <= 0 || candidate > end - 8) continue;
+                long candidateOffset = end - 8 - candidate;
+                if (IsZipHeader(fs, candidateOffset)) { payloadLen = candidate; offset = candidateOffset; }
+            }
+            if (offset < 0) throw new Exception("Bad payload length");
             string marker = Path.Combine(appDir, "payload.version");
             string version = payloadLen.ToString() + "-" + offset.ToString();
             bool need = !File.Exists(marker) || File.ReadAllText(marker).Trim() != version
@@ -159,6 +173,45 @@ static class Program
             if (!File.Exists(env) && File.Exists(example)) File.Copy(example, env, true);
         }
         catch { }
+    }
+
+
+    private static byte[] ReadAt(FileStream fs, long position, int count)
+    {
+        byte[] data = new byte[count];
+        fs.Seek(position, SeekOrigin.Begin);
+        int n = 0;
+        while (n < count) { int r = fs.Read(data, n, count - n); if (r <= 0) break; n += r; }
+        return data;
+    }
+
+    private static bool IsZipHeader(FileStream fs, long offset)
+    {
+        if (offset < 0 || offset + 4 > fs.Length) return false;
+        byte[] h = ReadAt(fs, offset, 4);
+        return h[0] == 0x50 && h[1] == 0x4B && h[2] == 0x03 && h[3] == 0x04;
+    }
+
+    // The Authenticode certificate table is at the end of the file, addressed in the PE
+    // optional header's security data directory. The portable payload trailer sits before it.
+    private static long GetCertificateTableOffset(FileStream fs)
+    {
+        try
+        {
+            byte[] dos = ReadAt(fs, 0x3C, 4);
+            int pe = BitConverter.ToInt32(dos, 0);
+            if (pe <= 0 || pe + 24 > fs.Length) return 0;
+            byte[] sig = ReadAt(fs, pe, 4);
+            if (sig[0] != 0x50 || sig[1] != 0x45 || sig[2] != 0 || sig[3] != 0) return 0;
+            int magic = BitConverter.ToUInt16(ReadAt(fs, pe + 24, 2), 0);
+            int dirOffset = pe + 24 + (magic == 0x20B ? 112 : 96) + 32;
+            byte[] dd = ReadAt(fs, dirOffset, 8);
+            uint off = BitConverter.ToUInt32(dd, 0);
+            uint size = BitConverter.ToUInt32(dd, 4);
+            if (off == 0 || size == 0 || (long)off >= fs.Length) return 0;
+            return (long)off;
+        }
+        catch { return 0; }
     }
 
     private static long ReadInt64(Stream s)

@@ -1,6 +1,6 @@
 {
   "name": "nfa-hub",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "private": false,
   "type": "module",
   "description": "NFA Hub — локальный дашборд и сканер каталога nfaaccounts.com",

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.4.1 — 2026-12-25
+
+### Fixed
+- Portable EXE crashed with "Bad payload length" after Authenticode signing. The launcher now finds the payload before the PE certificate table and accounts for 8-byte alignment padding.
+- Release workflow signs exe helpers before building MSI, so the installed EXE is signed too; added signed-portable smoke test.
+
+
 ## 2.4.0 — 2026-12-25
 
 ### Changed

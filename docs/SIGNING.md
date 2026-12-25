@@ -23,7 +23,7 @@ Get-AuthenticodeSignature .\NFA-Hub-2.3.1.msi | Format-List Status, SignerCertif
 
 ## Official CA-issued certificate / CI
 
-The Release workflow already runs `scripts/sign.ps1` and signs `NFA-Hub.exe`, `NFA-Hub-App.exe`, `NFA-Hub-tray.exe` and every `dist/*.msi` when the following repository Actions secrets are set:
+The Release workflow signs the exe helpers first, builds the MSI from those signed files, then signs the MSI. A payload integrity check (`scripts/check-portable.mjs`) and a live smoke test of the signed portable EXE run before packaging. Set the following repository Actions secrets:
 
 - `WINDOWS_CERT_PFX_BASE64` — base64-encoded PFX/P12 with the code-signing EKU and private key;
 - `WINDOWS_CERT_PASSWORD` — PFX password.

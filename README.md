@@ -18,6 +18,11 @@
 
 Демо-режим без сети и без диска: `start-demo.bat` (4 тестовых лота, порт 3101, отдельные `.demo-data` / `.demo-config`).
 
+## Что нового в 2.4.1
+
+- **Исправлен запуск portable EXE после подписи.** Authenticode-таблица в конце файла больше не ломает поиск встроенного payload: лаунчер читает PE certificate table и учитывает 8-байтовое выравнивание. Это касалось `NFA-Hub.exe` из релиза 2.4.0 и 2.3.1.
+- **Подпись ставится до сборки MSI:** установленный из MSI `NFA-Hub.exe` теперь тоже подписан (и проверен smoke-тестом в release workflow).
+
 ## Что нового в 2.4.0
 
 - **Новый интерфейс по unslop-пассу:** тёплый графитовый night ledger, латунный акцент, IBM Plex Sans/Mono, hairline-поверхности без градиентов, свечений, стекла и бесконечных анимаций.
@@ -48,7 +53,7 @@
 
 ## Что нового в 2.1.0
 
-- **MSI-установщик.** `NFA-Hub-2.4.0.msi` ставит всё в `%LOCALAPPDATA%\Programs\NFAHub` без прав администратора и создаёт два ярлыка в меню «Пуск».
+- **MSI-установщик.** `NFA-Hub-2.4.1.msi` ставит всё в `%LOCALAPPDATA%\Programs\NFAHub` без прав администратора и создаёт два ярлыка в меню «Пуск».
 - **Отдельное приложение.** `NFA Hub` открывается в окне Edge/Chrome в режиме `--app` (без вкладок и адресной строки); `NFA Hub (вкладка браузера)` — обычный вариант.
 - **Автостоп сервера.** Когда закрыто последнее окно/вкладка NFA Hub, SSE-соединение пропадает и через 8 секунд сервер сам останавливается. `AUTO_STOP_ON_TAB_CLOSE=0` отключает это поведение. Вкладка «онбординг» тоже держит соединение.
 - Трей-иконка сама завершается, если сервер остановлен; в логах видно `[auto] Все вкладки закрыты — останавливаю сервер.`
@@ -82,7 +87,7 @@
 
 ### Вариант A: MSI-установщик (рекомендуется)
 
-1. Скачай `NFA-Hub-2.4.0.msi` со страницы [Releases](https://github.com/kyomi-ml/nfa-hub/releases/latest) и запусти двойным кликом.
+1. Скачай `NFA-Hub-2.4.1.msi` со страницы [Releases](https://github.com/kyomi-ml/nfa-hub/releases/latest) и запусти двойным кликом.
 2. Появится пункт «NFA Hub» в меню «Пуск». Он открывает **отдельное окно приложения** (Edge/Chrome `--app`) без вкладок и адресной строки. Второй ярлык «NFA Hub (вкладка браузера)» открывает обычную вкладку.
 3. Закрой последнее окно/вкладку — сервер остановится сам через ~8 секунд. Если хочешь оставить его в фоне, поставь `AUTO_STOP_ON_TAB_CLOSE=0` в `%APPDATA%\NFAHub\.env`.
 4. Удалить: «Параметры Windows → Приложения → NFA Hub». Данные и настройки в AppData при этом остаются.
@@ -205,7 +210,7 @@ npm install            # только для пересборки фронта/�
 npm run web:build      # web/dist
 npm test               # 6 unit-тестов фильтров/рейтинга
 powershell -ExecutionPolicy Bypass -File scripts\build-portable.ps1   # exe/app/tray
-powershell -ExecutionPolicy Bypass -File scripts\build-msi.ps1          # dist\NFA-Hub-2.4.0.msi
+powershell -ExecutionPolicy Bypass -File scripts\build-msi.ps1          # dist\NFA-Hub-2.4.1.msi
 ```
 
 `scripts\portable-launcher.cs` — C#-лаунчер: распаковка payload из exe в `%LOCALAPPDATA%\NFAHub`, настройки в `%APPDATA%\NFAHub\.env`, запуск Node через `run-hidden.bat` (лог в файлы) и открытие браузера. Для пересборки EXE нужны Node.js и .NET Framework 4 csc (есть в Windows).
