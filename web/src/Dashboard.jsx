@@ -399,6 +399,7 @@ function CatalogTab({ catalog, query, setQuery, onBuy, loading, onCompare, compa
                 </button>
               </span>
             ))}
+            <span className="muted text-xs">Сохранённые поиски присылают уведомления о новых лотах.</span>
           </div>
         ) : null}
       </GlassCard>
@@ -1679,6 +1680,11 @@ function AdminTab({ admin, refreshAll, onShutdown }) {
           {ov.meta?.lastScanMs ? Math.round(ov.meta.lastScanMs / 1000) + ' c' : '—'}) · последний опрос:{' '}
           {ov.meta?.lastPollAt ? timeAgo(ov.meta.lastPollAt) : '—'}
         </div>
+        {ov.meta?.lastScanComplete === false ? (
+          <div className="errbar mt-3">
+            Последний полный обход был неполным: часть выдачи не поместилась в лимит API. Каталог не очищался от выбывших лотов.
+          </div>
+        ) : null}
         {rt.errorStreak > 0 ? (
           <div className="errbar mt-3">
             Ошибок подряд: {rt.errorStreak}. {rt.lastError} · {rt.lastErrorAt ? fmtDate(new Date(rt.lastErrorAt).toISOString()) : ''}

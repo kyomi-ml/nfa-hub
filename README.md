@@ -25,6 +25,12 @@
 - [Разработка](docs/DEVELOPMENT.md), [Тестирование](docs/TESTING.md), [Релиз](docs/RELEASE.md), [Подпись](docs/SIGNING.md), [Rust-пилот](docs/RUST_PILOT.md)
 - [FAQ](docs/FAQ.md), [Диагностика](docs/TROUBLESHOOTING.md), [Дизайн](docs/DESIGN.md)
 
+## Что нового в 2.5.0
+
+- **Уведомления по сохранённым поискам.** После каждого обхода/опроса новые лоты, попадающие под сохранённый поиск, присылают одно уведомление с их номерами. Первый запуск берёт точку отсчёта — старые лоты не шумят.
+- **Видно неполный обход.** В админке появилось предупреждение, если последний полный обход был неполным (часть выдачи не поместилась в лимит API, каталог не чистился).
+- **Ротация логов.** `server-out.log` и `server-err.log` ротируются при 5 МБ (остаётся одна резервная копия `.1`).
+
 ## Что нового в 2.4.2
 
 - **Безопасность локального API.** Запросы с не-loopback `Host` теперь отклоняются (защита от DNS rebinding); одной проверки `Origin` было недостаточно.
@@ -71,7 +77,7 @@
 
 ## Что нового в 2.1.0
 
-- **MSI-установщик.** `NFA-Hub-2.4.2.msi` ставит всё в `%LOCALAPPDATA%\Programs\NFAHub` без прав администратора и создаёт два ярлыка в меню «Пуск».
+- **MSI-установщик.** `NFA-Hub-2.5.0.msi` ставит всё в `%LOCALAPPDATA%\Programs\NFAHub` без прав администратора и создаёт два ярлыка в меню «Пуск».
 - **Отдельное приложение.** `NFA Hub` открывается в окне Edge/Chrome в режиме `--app` (без вкладок и адресной строки); `NFA Hub (вкладка браузера)` — обычный вариант.
 - **Автостоп сервера.** Когда закрыто последнее окно/вкладка NFA Hub, SSE-соединение пропадает и через 8 секунд сервер сам останавливается. `AUTO_STOP_ON_TAB_CLOSE=0` отключает это поведение. Вкладка «онбординг» тоже держит соединение.
 - Трей-иконка сама завершается, если сервер остановлен; в логах видно `[auto] Все вкладки закрыты — останавливаю сервер.`
@@ -105,7 +111,7 @@
 
 ### Вариант A: MSI-установщик (рекомендуется)
 
-1. Скачай `NFA-Hub-2.4.2.msi` со страницы [Releases](https://github.com/kyomi-ml/nfa-hub/releases/latest) и запусти двойным кликом.
+1. Скачай `NFA-Hub-2.5.0.msi` со страницы [Releases](https://github.com/kyomi-ml/nfa-hub/releases/latest) и запусти двойным кликом.
 2. Появится пункт «NFA Hub» в меню «Пуск». Он открывает **отдельное окно приложения** (Edge/Chrome `--app`) без вкладок и адресной строки. Второй ярлык «NFA Hub (вкладка браузера)» открывает обычную вкладку.
 3. Закрой последнее окно/вкладку — сервер остановится сам через ~8 секунд. Если хочешь оставить его в фоне, поставь `AUTO_STOP_ON_TAB_CLOSE=0` в `%APPDATA%\NFAHub\.env`.
 4. Удалить: «Параметры Windows → Приложения → NFA Hub». Данные и настройки в AppData при этом остаются.
@@ -228,7 +234,7 @@ npm install            # только для пересборки фронта/�
 npm run web:build      # web/dist
 npm test               # 19 unit/integration-тестов
 powershell -ExecutionPolicy Bypass -File scripts\build-portable.ps1   # exe/app/tray
-powershell -ExecutionPolicy Bypass -File scripts\build-msi.ps1          # dist\NFA-Hub-2.4.2.msi
+powershell -ExecutionPolicy Bypass -File scripts\build-msi.ps1          # dist\NFA-Hub-2.5.0.msi
 ```
 
 `scripts\portable-launcher.cs` — C#-лаунчер: распаковка payload из exe в `%LOCALAPPDATA%\NFAHub`, настройки в `%APPDATA%\NFAHub\.env`, запуск Node через `run-hidden.bat` (лог в файлы) и открытие браузера. Для пересборки EXE нужны Node.js и .NET Framework 4 csc (есть в Windows).

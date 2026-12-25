@@ -36,6 +36,7 @@ nfa-hub/
 │  ├─ secrets.js           DPAPI-обёртка user_token
 │  ├─ backupcrypto.js      AES-256-GCM бэкапы и ключ
 │  ├─ notifications.js     уведомления/непрочитанные
+│  ├─ searchalerts.js      уведомления по сохранённым поискам
 │  ├─ events.js            SSE-шина
 │  ├─ runtime.js           флаги воркеров
 │  ├─ admin.js             сводка/статистика для админки
@@ -43,7 +44,7 @@ nfa-hub/
 ├─ web/                    React 19 + Vite 8
 │  ├─ index.html           шрифты IBM Plex, favicon, manifest
 │  ├─ public/              logo.png, manifest, sw.js
-│  └─ src/                 App, Auth (онбординг), Dashboard (~2800 строк), FiltersForm, ui, i18n, styles.css + unslop.css
+│  └─ src/                 App, Auth (онбординг), Dashboard (~2800 строк), FiltersForm, ui, prefs, i18n, styles.css + unslop.css
 ├─ scripts/                сборка/запуск/подписка/live-check/e2e-server/demo-seed
 ├─ test/                   unit + integration (node:test)
 ├─ e2e/                    Playwright-сценарии и baseline

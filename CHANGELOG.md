@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.5.0 — 2026-12-25
+
+### Added
+- Saved-search alerts: after each scan or delta poll, new catalog lots that match a saved search produce one notification per search (kind `search`) with the matching ids. The first run only takes a baseline, so old lots do not alert.
+- The admin panel warns when the last full scan was incomplete (`meta.lastScanComplete === false`) instead of leaving a partial catalog silent.
+- `run-hidden.bat` rotates `server-out.log` / `server-err.log` at 5 MB (keeps one `.1` copy).
+
+### Tests
+- One new test (20 total, 10 files) for saved-search alerts and their cursor.
+
+
 ## 2.4.2 — 2026-12-25
 
 ### Fixed

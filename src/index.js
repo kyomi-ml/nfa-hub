@@ -14,6 +14,7 @@ import { normalizeFilters, DEFAULT_FILTERS, derive, sortMatches, viewAccount } f
 import { adminOverview } from './admin.js';
 import { runtime, logLine } from './runtime.js';
 import { onEvent, emitEvent } from './events.js';
+import { checkSavedSearchAlerts } from './searchalerts.js';
 const APP_VERSION = (() => {
   try {
     return JSON.parse(fs.readFileSync(path.join(config.root, 'package.json'), 'utf8')).version || '0';
@@ -1100,6 +1101,7 @@ async function catalogLoop() {
             runtime.lastSuccessAt = Date.now();
             runtime.lastPollAt = Date.now();
             await core.recomputeMatches(logLine);
+            checkSavedSearchAlerts();
           } finally {
             catalogBusy = false;
             runtime.scanning = false;
@@ -1117,6 +1119,7 @@ async function catalogLoop() {
           } else if (r.added > 0) {
             logLine('[poll] новых аккаунтов: ' + r.added);
             await core.recomputeMatches(logLine);
+            checkSavedSearchAlerts();
           }
           runtime.errorStreak = 0;
           runtime.lastError = '';
