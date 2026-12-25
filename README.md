@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/kyomi-ml/nfa-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/kyomi-ml/nfa-hub/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/kyomi-ml/nfa-hub?sort=semver)](https://github.com/kyomi-ml/nfa-hub/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Node](https://img.shields.io/badge/node-%3E%3D24-3c873a?logo=node.js&logoColor=white)](https://nodejs.org) [![Windows](https://img.shields.io/badge/platform-Windows-0078d4?logo=windows)](https://www.microsoft.com/windows)
 
-[Сайт](https://kyomi-ml.github.io/nfa-hub/) · [English](README.en.md) · [Дизайн](docs/DESIGN.md) · [Архитектура](docs/ARCHITECTURE.md) · [FAQ](docs/FAQ.md) · [Безопасность](SECURITY.md) · [Участие](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Privacy](PRIVACY.md)
+[Сайт](https://kyomi-ml.github.io/nfa-hub/) · [English](README.en.md) · **[Полная документация](docs/README.md)** · [Дизайн](docs/DESIGN.md) · [Архитектура](docs/ARCHITECTURE.md) · [FAQ](docs/FAQ.md) · [Безопасность](SECURITY.md) · [Участие](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Privacy](PRIVACY.md)
 
 ---
 
@@ -17,6 +17,13 @@
 ![Каталог аккаунтов](docs/screenshots/catalog.png)
 
 Демо-режим без сети и без диска: `start-demo.bat` (4 тестовых лота, порт 3101, отдельные `.demo-data` / `.demo-config`).
+
+## Документация
+
+- [Руководство пользователя](docs/GUIDE.md) — все экраны, токены, покупка, заказы, бэкапы, обновления
+- [Конфигурация](docs/CONFIGURATION.md), [API](docs/API.md), [База данных](docs/DATABASE.md), [Архитектура](docs/ARCHITECTURE.md)
+- [Разработка](docs/DEVELOPMENT.md), [Тестирование](docs/TESTING.md), [Релиз](docs/RELEASE.md), [Подпись](docs/SIGNING.md), [Rust-пилот](docs/RUST_PILOT.md)
+- [FAQ](docs/FAQ.md), [Диагностика](docs/TROUBLESHOOTING.md), [Дизайн](docs/DESIGN.md)
 
 ## Что нового в 2.4.1
 
@@ -61,7 +68,7 @@
 ## Что нового в v2
 
 - **Конфиг в AppData.** Настройки живут в `%APPDATA%\NFAHub\.env`, данные — в `%LOCALAPPDATA%\NFAHub\data` (а не в папке проекта). Старый `.env` переносится автоматически. Путь к конфигу виден в админке.
-- **Анимация поиска.** При старте, пока каталог пуст, показывается радар со статусом «Ищу аккаунты…» и последней строкой лога. После полного обхода баннер исчезает сам; также он виден при каждом внеплановом обходе (кнопка «Проверить сейчас»).
+- **Анимация поиска.** При старте, пока каталог пуст, показывается индикатор поиска со статусом «Ищу аккаунты…» и последней строкой лога. После полного обхода баннер исчезает сам; также он виден при каждом внеплановом обходе (кнопка «Проверить сейчас»).
 - **Центр уведомлений** в шапке (счётчик непрочитанных). Новые совпадения, watchlist-события, всплеск, истечение гарантии и заказы приходят туда; в окне можно включить уведомления браузера и звук.
 - **Трей и Windows-toast.** `NFA-Hub.exe` теперь запускает `NFA-Hub-tray.exe`: иконка в трее, всплывающие уведомления со звуком, меню «Открыть NFA Hub / Остановить NFA Hub / Автозапуск при входе Windows / Выход». Автозапуск добавляет запись `NFAHub` в HKCU Run.
 - **Watchlist.** Цена-цель и заметка к любому аккаунту; уведомления при снижении цены, достижении цели, росте баланса и исчезновении лота.
@@ -94,7 +101,7 @@
 
 ### Вариант B: портативный `NFA-Hub.exe` (Node.js ставить не нужно)
 
-1. Запусти `NFA-Hub.exe` двойным кликом. Он распакуется в `%LOCALAPPDATA%\NFAHub` и запустит всё сам. Для отдельного окна держи рядом `NFA-Hub-App.exe` и запусти его — он откроет `NFA-Hub.exe --app`.
+1. Запусти `NFA-Hub.exe` двойным кликом. Он распакуется в `%LOCALAPPDATA%\NFAHub` и запустит всё сам: сервер, встроенный трей и браузер. Для отдельного окна можно запустить `NFA-Hub.exe --app` (или поставить MSI и пользоваться ярлыком «NFA Hub»).
 2. Через несколько секунд откроется браузер: `http://127.0.0.1:3000`. При первом запуске показывается онбординг — фильтры уже заполнены удобными значениями, нажми «Сохранить и открыть подходящие».
 3. Закрытие последнего окна останавливает сервер автоматически. Также есть «Админка» → «Остановить NFA Hub».
 4. Обновление: замени exe. Код и `data` лежат в `%LOCALAPPDATA%\NFAHub`, настройки — в `%APPDATA%\NFAHub\.env`; они сохраняются.
@@ -124,7 +131,7 @@ start-local.bat
 - Покупка: сервер сам оформляет заказ через внутренний checkout сайта `POST /api/orders` с `user_token` выбранного аккаунта, затем открывает страницу заказа на сайте. Автовыбор покупателя: хватает баланса → меньше возвратов сегодня → выше ручной приоритет → больше остаток. Если сайт просит подтверждение (аккаунт играет/ограничен) — подтверждение в модалке.
 - Заказы: все страницы `/api/user/orders?page=N&limit=1000`, детали (логин/пароль/ключ лоадера), проверка статусов (`/api/user/orders/check` — «перепроверить»), автоматически каждые 30 минут и по кнопке. Если позиция `dead` — кнопка «Запросить возврат» (с подтверждением в браузере) → `/api/support/orders/items/:id/refund`; результат пишется в журнал возвратов.
 - Админка: сводка, полный обход, пауза/возобновление сканера, логи, полное выключение NFA Hub.
-- Веб-интерфейс в стиле референсов (silver liquid glass, логотип оттуда же), без emoji. Адаптив под телефон.
+- Веб-интерфейс в стиле «ночная биржевая конторка»: графит, латунь, IBM Plex Sans/Mono, signature «median rule»; без градиентов, свечений и emoji. Адаптив под телефон; тема одна — тёмная. Подробности — [DESIGN.md](docs/DESIGN.md).
 
 ## Переменные окружения
 
@@ -166,7 +173,7 @@ start-local.bat
 
 `country` и `steam_guard` есть только в `/api/accounts/id/<id>`, поэтому они догружаются очередью `detail_queue` (`DETAIL_PER_MIN`, приоритет у подходящих). Пока детали не загружены, фильтр по стране/Guard не видит аккаунт. `guard=linked` на сайте — это `mobile`/`desktop`, `unlinked` — `email`.
 
-Совпадения хранятся в `user_matches`. При смене фильтров набор пересчитывается; старые подходящие аккаунты тоже появляются в списке. Изменения приходят в открытую вкладку по SSE (`/api/events`) — интерфейс сам перезагружает данные. **Уведомлений вне вкладки нет** (Telegram-бот удалён): смотри раздел «Подходящие».
+Совпадения хранятся в `user_matches`. При смене фильтров набор пересчитывается; старые подходящие аккаунты тоже появляются в списке. Изменения приходят в открытую вкладку по SSE (`/api/events`) — интерфейс сам перезагружает данные. Telegram-бота нет; уведомления доступны в центре, браузере и встроенном трее (пока сервер жив).
 
 ### NFA-аккаунты и бонусы
 
@@ -182,11 +189,11 @@ start-local.bat
 
 ### Заказы и возвраты
 
-`/api/user/orders?page=N&limit=1000` (все страницы) + `/api/user/orders/<id>` (логин/пароль/ключ). «Перепроверить» = `POST /api/user/orders/check`, затем опрос `GET /api/user/orders/check` до `running:false` и повторная загрузка заказов. `live_status=dead` → кнопка «Запросить возврат» → подтверждение в браузере → `POST /api/support/orders/items/<itemId>/refund`; результат пишется в `refund_requests`. Замена (`/replace`) на сайте есть, но в интерфейс не выведена.
+`/api/user/orders?page=N&limit=1000` (все страницы) + `/api/user/orders/<id>` (логин/пароль/ключ). «Перепроверить» = `POST /api/user/orders/check`, затем опрос `GET /api/user/orders/check` до `running:false` и повторная загрузка заказов. `live_status=dead` → кнопка «Запросить возврат» → подтверждение в браузере → `POST /api/support/orders/items/<itemId>/refund`; результат пишется в `refund_requests`. Замена выведена в интерфейс: кнопка «Заменить», кандидаты (`/replacement-candidates`) и выбор аккаунта.
 
 ## API
 
-- `GET /api/me`, `PATCH /api/me` (`tz`), `POST /api/onboarding`
+- `GET /api/me`, `PATCH /api/me` (`tz`), `POST /api/onboarding`, `GET /api/health`
 - `GET|POST /api/presets`, `PUT|DELETE /api/presets/:id`, `POST /api/presets/:id/activate`
 - `GET /api/matches`, `GET /api/catalog?q=&sort=&page=&limit=`
 - `GET|POST /api/accounts`, `PATCH|DELETE /api/accounts/:id`, `POST /api/accounts/:id/token`, `POST /api/accounts/refresh`, `POST /api/accounts/bonus`
@@ -208,25 +215,25 @@ start-local.bat
 ```bash
 npm install            # только для пересборки фронта/тестов
 npm run web:build      # web/dist
-npm test               # 6 unit-тестов фильтров/рейтинга
+npm test               # 11 unit/integration-тестов
 powershell -ExecutionPolicy Bypass -File scripts\build-portable.ps1   # exe/app/tray
 powershell -ExecutionPolicy Bypass -File scripts\build-msi.ps1          # dist\NFA-Hub-2.4.1.msi
 ```
 
 `scripts\portable-launcher.cs` — C#-лаунчер: распаковка payload из exe в `%LOCALAPPDATA%\NFAHub`, настройки в `%APPDATA%\NFAHub\.env`, запуск Node через `run-hidden.bat` (лог в файлы) и открытие браузера. Для пересборки EXE нужны Node.js и .NET Framework 4 csc (есть в Windows).
 
-`web/src`: `Auth.jsx` (онбординг), `FiltersForm.jsx`, `Dashboard.jsx` (все вкладки), `Sky.jsx` (silver shader), `ui.jsx`; liquid-glass компоненты — `web/src/components/liquid-glass/` (MIT, github.com/bilalgursen/liquid-glass).
+`web/src`: `Auth.jsx` (онбординг), `FiltersForm.jsx`, `Dashboard.jsx` (все вкладки), `ui.jsx`, `i18n.js` + `i18n-dict.json`, `styles.css` + `unslop.css`; liquid-glass компоненты — `web/src/components/liquid-glass/` (MIT, github.com/bilalgursen/liquid-glass). `Sky.jsx` удалён в 2.4.0. Тесты — `npm test` (11), `npm run test:e2e` (5 сценариев Playwright).
 
 ## Дополнения v2.1
 
-- К позициям заказов можно прикреплять скриншоты (до 5 МБ, хранятся в SQLite, открываются из строки заказа) и заметки.
+- К позициям заказов можно прикреплять скриншоты (до 6 МБ, хранятся в SQLite, открываются из строки заказа) и заметки.
 - В цикле бонусов также проверяются награда за отзыв (`/api/reviews/reward`) и розыгрыши (`/api/draws`): при появлении доступной награды/новых розыгрышей приходит уведомление. Автоматического подтверждения на сайте для них нет — открой соответствующий раздел nfaaccounts.com.
 - `run-hidden.bat` перезапускает Node после неожиданного падения (через 3 с). Кнопка «Остановить NFA Hub» пишет флаг `.stop`, чтобы цикл завершился штатно.
-- В архиве рядом с `NFA-Hub.exe` (в `dist`) лежит `NFA-Hub-tray.exe` — его запускает лаунчер; отдельно запускать не нужно.
+- Портативный `NFA-Hub.exe` содержит трей внутри payload; отдельный `NFA-Hub-tray.exe` нужен только при сборке/в MSI. `NFA-Hub-App.exe` — ярлык для отдельного окна в MSI/сборке.
 
 ## Обновления
 
-В админке есть кнопка «Проверить обновления». Она работает, если в `.env` указан `NFA_UPDATE_REPO=owner/repo` (репозиторий на GitHub). Автоустановки нет: новый exe скачивается из Releases вручную. Версия видна в футере и в Админке.
+В админке есть кнопка «Проверить обновления» (по умолчанию репозиторий `kyomi-ml/nfa-hub`; можно переопределить `NFA_UPDATE_REPO`). Дальше: «Скачать обновление» → проверка SHA-256 по `SHA256SUMS.txt` → «Установить и перезапустить» (тихий `msiexec`, сервер останавливается). Версия видна в футере и в Админке.
 
 ## Установка (ярлыки)
 
@@ -238,4 +245,4 @@ powershell -ExecutionPolicy Bypass -File scripts\build-msi.ps1          # dist\N
 
 ## Тесты интерфейса
 
-`npm run test:e2e` — Playwright (Chrome) проверяет навигацию, командную палитру, watchlist и screenshot regression. В CI добавлена отдельная Windows-джоба e2e; стенд использует офлайн-демо и не трогает твои данные.
+`npm run test:e2e` — Playwright (Chrome) проверяет навигацию, командную палитру, watchlist, переключение RU/EN и screenshot regression. В CI отдельная Windows-джоба e2e; стенд использует офлайн-демо и не трогает твои данные. Подробнее — [TESTING.md](docs/TESTING.md).
