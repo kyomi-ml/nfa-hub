@@ -10,9 +10,7 @@ function StatStrip({ items }) {
       {items.map((x) => (
         <div key={x[0]}>
           <div className="stat-label">{x[0]}</div>
-          <div className="stat-num" style={{ fontSize: 26 }}>
-            {x[1]}
-          </div>
+          <div className="stat-num">{x[1]}</div>
           {x[2] ? <div className="stat-sub">{x[2]}</div> : null}
         </div>
       ))}
@@ -25,34 +23,17 @@ function ScanBanner({ boot }) {
   if (h.scanning)
     return (
       <GlassCard className="scan-banner mb-4">
-        <div className="scan-radar" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-          <i />
-        </div>
         <div className="min-w-0">
           <div className="eyebrow">идёт поиск</div>
           <div className="scan-title">Сканирую каталог nfaaccounts.com…</div>
           <div className="muted text-xs mt-1">Полный обход занимает около минуты. Аккаунты появятся здесь автоматически — вкладку перезагружать не нужно.</div>
           <div className="muted text-xs mt-1 scan-sub">{h.scanLog ? h.scanLog : 'Собираю срезы по цене, уровню и часам…'}</div>
-          <div className="scan-dots" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </div>
         </div>
       </GlassCard>
     );
   if (!boot.counts.catalog)
     return (
       <GlassCard className="scan-banner mb-4">
-        <div className="scan-radar" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-          <i />
-        </div>
         <div>
           <div className="eyebrow">подготовка</div>
           <div className="scan-title">Каталог ещё не собран</div>
@@ -101,9 +82,15 @@ function MatchCard({ m, onBuy, marks, onMark, watched, onWatch, onHistory, onCom
           выгода ≈ {fmtNum(m.profitRub, 0)} ₽ · ROI {fmtNum(m.roiPercent, 0)}%{m.discountPercent > 0 ? ' · скидка ' + m.discountPercent + '%' : ''}
         </div>
       ) : null}
-      {gap != null && gap > 0.5 ? (
-        <div className="deal-flag">
-          ниже медианы на {fmtNum(gap, 0)}% · медиана {fmtNum(m.medianRubPerUsd, 1)} ₽/$1 · скоринг {fmtNum(m.dealScore, 0)}
+      {gap != null ? (
+        <div className="median-rule" title={'Цена за $1 относительно медианы каталога ' + fmtNum(m.medianRubPerUsd, 1) + ' ₽'}>
+          <span className="median-rule-track" aria-hidden="true">
+            <span className="median-rule-marker" style={{ left: Math.max(4, Math.min(96, 50 - gap / 2)) + '%' }} />
+          </span>
+          <b>медиана {fmtNum(m.medianRubPerUsd, 1)} ₽/$1</b>
+          <span className="median-rule-score">
+            {gap > 0.5 ? 'ниже на ' + fmtNum(gap, 0) + '%' : 'на уровне'} · скор {fmtNum(m.dealScore, 0)}
+          </span>
         </div>
       ) : null}
       <div className="acct-chips">
@@ -2679,7 +2666,7 @@ export default function Dashboard({ boot, refreshBoot, onShutdown }) {
         <a className="brand" href="/">
           <img className="logo-img" src="/logo.png" alt="NFA Hub" width="44" height="44" />
           <span>
-            <span className="brand-name">NFA HUB</span>
+            <span className="brand-name">NFA Hub</span>
             <div className="brand-sub">локальный радар · nfaaccounts.com</div>
           </span>
         </a>
@@ -2698,7 +2685,11 @@ export default function Dashboard({ boot, refreshBoot, onShutdown }) {
         <GlassTabs aria-label="Разделы" value={tab} onValueChange={(v) => setTab(v)} options={tabs} size="sm" />
       </div>
       {err ? <div className="errbar">{err}</div> : null}
-      {flash ? <div className="chip good mb-3">{flash}</div> : null}
+      {flash ? (
+        <div className="chip good mb-3" role="status" aria-live="polite">
+          {flash}
+        </div>
+      ) : null}
       <ScanBanner boot={boot} />
       {compare.length ? (
         <GlassCard className="p-3 mb-3 compare-bar">
@@ -2836,7 +2827,7 @@ export default function Dashboard({ boot, refreshBoot, onShutdown }) {
         }}
       />
       {toast ? (
-        <div className="app-toast" role="status">
+        <div className="app-toast" role="status" aria-live="polite">
           <div>
             <b>{toast.title}</b>
             <div className="muted text-xs">{toast.body}</div>

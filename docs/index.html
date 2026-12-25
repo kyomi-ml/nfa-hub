@@ -1,23 +1,90 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NFA Hub — локальный радар выгодных NFA-аккаунтов</title>
-<meta name="description" content="NFA Hub — локальный Windows-дашборд и сканер каталога nfaaccounts.com: фильтры, watchlist, покупка, бонусы, заказы, бэкапы.">
-<meta property="og:title" content="NFA Hub">
-<meta property="og:description" content="Локальный радар выгодных NFA-аккаунтов. MSI для Windows, без сервера и логина.">
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NFA Hub — ночной радар выгодных NFA-аккаунтов</title>
+<meta name="description" content="NFA Hub — локальный Windows-инструмент для nfaaccounts.com: каталог, медиана цены за $1, watchlist, заказы, бонусы и подписанные обновления.">
+<meta property="og:title" content="NFA Hub — ночной радар выгодных NFA-аккаунтов">
+<meta property="og:description" content="Каталог, медианная линейка, watchlist, заказы и бонусы. Локально на Windows, MSI, открытый код.">
 <meta property="og:image" content="social-preview.png">
 <meta property="og:type" content="website">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 500px at 80% -10%,#252b3b,#07090e 60%);color:#e8ecf5;font:15px/1.6 Manrope,system-ui,Segoe UI,Arial,sans-serif}main{max-width:1080px;margin:0 auto;padding:56px 24px}.hero{display:flex;gap:36px;align-items:center}.eyebrow{color:#a6b0c5;text-transform:uppercase;letter-spacing:.14em;font-size:12px}.hero h1{font-size:clamp(44px,7vw,92px);line-height:.96;letter-spacing:-.055em;margin:8px 0 22px}.lead{font-size:19px;color:#b7c1d5;max-width:740px}.btn{display:inline-block;color:#0a0c11;background:#eef2fb;border-radius:999px;padding:11px 19px;text-decoration:none;font-weight:700;margin:8px 8px 0 0}.btn.alt{background:transparent;color:#e8ecf5;border:1px solid #4c556a}.shot{margin:42px 0;border:1px solid #333b4c;border-radius:22px;box-shadow:0 25px 80px #0009;width:100%;height:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:28px 0}.card{background:#ffffff08;border:1px solid #30384a;border-radius:16px;padding:17px}.card b{display:block;font-size:16px;margin-bottom:4px}.muted{color:#929db3}.footer{margin-top:50px;border-top:1px solid #2e3647;padding-top:20px;color:#8e99ae;font-size:13px}@media(max-width:720px){.hero{display:block}}
-</style></head><body><main>
-<section class="hero"><div><div class="eyebrow">Windows · local-first · open source</div><h1>NFA Hub</h1><p class="lead">Локальный радар выгодных NFA-аккаунтов nfaaccounts.com. Сканер, фильтры, watchlist, покупка в предпросмотре, заказы, бонусы, бэкапы — всё на одном ПК.</p><a class="btn" href="https://github.com/kyomi-ml/nfa-hub/releases/latest">Скачать MSI для Windows</a><a class="btn alt" href="https://github.com/kyomi-ml/nfa-hub">GitHub</a></div></section>
-<img class="shot" src="screenshots/matches.png" alt="NFA Hub — подходящие аккаунты">
-<div class="grid">
-<div class="card"><b>Анимация поиска</b><span class="muted">Первый полный обход виден на экране — не нужно гадать, работает ли сканер.</span></div>
-<div class="card"><b>Watchlist и метки</b><span class="muted">Цены, цель, избранное, скрытие и сравнение до трёх аккаунтов.</span></div>
-<div class="card"><b>Безопаснее</b><span class="muted">DPAPI-шифрование user_token, AES-256-GCM бэкапы, loopback-only по умолчанию.</span></div>
-<div class="card"><b>Автостоп</b><span class="muted">Закрыл последнее окно — сервер сам остановился. Приложение открывается отдельным окном.</span></div>
-</div>
-<img class="shot" src="screenshots/scan.png" alt="Идёт поиск каталога">
-<p class="muted">MIT · <a href="https://github.com/kyomi-ml/nfa-hub/blob/main/README.md">README</a> · <a href="https://github.com/kyomi-ml/nfa-hub/releases">Releases</a> · <a href="https://github.com/kyomi-ml/nfa-hub/issues">Issues</a>. Не связан с nfaaccounts.com; внутренние API сайта могут меняться.</p>
-<div class="footer">NFA Hub · локальный запуск · Windows · открытый исходный код</div>
-</main></body></html>
+:root{color-scheme:dark;--bg:#161513;--surface:#1c1a18;--surface-2:#211e1b;--raised:#262421;--line:rgba(239,233,222,.09);--line-2:rgba(239,233,222,.16);--text:#efe9de;--text-2:#aaa398;--muted:#8a847a;--accent:#c9a45c;--accent-ink:#1a160f;--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 'IBM Plex Sans',system-ui,sans-serif;font-variant-numeric:tabular-nums;scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}::selection{background:rgba(201,164,92,.28)}
+.shell{width:min(1200px,92vw);margin:0 auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:20px 0;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}.brand img{width:32px;height:32px;border-radius:6px}.brand b{font-size:16px;font-weight:500}.brand small{display:block;color:var(--muted);font:10.5px/1.3 'IBM Plex Mono',monospace;margin-top:2px}
+.nav{display:flex;gap:20px;align-items:center;font-size:13px;color:var(--text-2)}.nav a:hover{color:var(--text)}
+.hero{display:grid;grid-template-columns:1.02fr 1.1fr;gap:48px;align-items:center;padding:56px 0 64px;border-bottom:1px solid var(--line)}
+.eyebrow{margin:0 0 12px;color:var(--accent);font:500 11px/1.4 'IBM Plex Mono',monospace;letter-spacing:.04em}
+.hero h1{margin:0 0 20px;font-size:clamp(38px,5.8vw,68px);line-height:1.04;letter-spacing:-.03em;font-weight:500;max-width:12ch}
+.lead{max-width:46ch;margin:0 0 24px;color:var(--text-2);font-size:16px;line-height:1.65}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 16px;border-radius:8px;border:1px solid var(--line-2);background:var(--raised);color:var(--text);font-size:13px;font-weight:500;text-decoration:none;transition:background .16s var(--ease),border-color .16s var(--ease)}
+.btn:hover{background:#2e2b26;border-color:rgba(239,233,222,.24)}.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.btn.primary:hover{background:#d6b26a}
+.meta{margin:0;color:var(--muted);font:10.5px/1.6 'IBM Plex Mono',monospace}
+.preview{margin:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--surface)}
+.preview-bar{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-bottom:1px solid var(--line);font:10.5px/1.4 'IBM Plex Mono',monospace;color:var(--muted)}
+.preview-bar span:first-child{color:var(--text-2)}.preview img{display:block;width:100%;height:auto}
+.signal{display:flex;align-items:center;gap:12px;margin:24px 0 0;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font:10.5px/1.5 'IBM Plex Mono',monospace}.signal i{display:block;width:28px;height:1px;background:var(--accent);position:relative;flex:none}.signal i:after{content:'';position:absolute;left:50%;top:-4px;width:1px;height:9px;background:var(--accent)}
+.section{padding:56px 0;border-bottom:1px solid var(--line)}.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:24px;margin-bottom:28px}.section-head h2{margin:0;font-size:clamp(24px,3.2vw,36px);font-weight:500;letter-spacing:-.02em;line-height:1.15}.section-head p{margin:0;max-width:38ch;color:var(--muted);font-size:13px}
+.features{display:grid;grid-template-columns:repeat(2,1fr);gap:0 48px;margin:0;padding:0;list-style:none}
+.features li{display:grid;grid-template-columns:32px 1fr;gap:16px;padding:18px 0;border-top:1px solid var(--line)}.features b{color:var(--accent);font:500 11px/1.6 'IBM Plex Mono',monospace}.features h3{margin:0 0 4px;font-size:15px;font-weight:500}.features p{margin:0;color:var(--text-2);font-size:13px;line-height:1.55}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:28px}.facts div{padding:16px;border-left:1px solid var(--line)}.facts div:first-child{border-left:0}.facts b{display:block;font:500 20px/1.2 'IBM Plex Mono',monospace;color:var(--text)}.facts span{display:block;margin-top:4px;color:var(--muted);font-size:11.5px}
+.closing{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center;padding:48px 0}.closing h2{margin:0 0 8px;font-size:clamp(24px,3vw,34px);font-weight:500;letter-spacing:-.02em}.closing p{margin:0;color:var(--text-2);max-width:52ch}
+.foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:24px 0 36px;color:var(--muted);font-size:11.5px}.foot a:hover{color:var(--text)}.credit{font-family:'IBM Plex Mono',monospace}
+@media(max-width:860px){.hero{grid-template-columns:1fr;gap:32px;padding:40px 0}.hero h1{max-width:15ch}.features{grid-template-columns:1fr}.facts{grid-template-columns:repeat(2,1fr)}.facts div:nth-child(3){border-left:0;border-top:1px solid var(--line)}.facts div:nth-child(4){border-top:1px solid var(--line)}.closing{grid-template-columns:1fr}.nav{gap:12px}.nav a:nth-child(2){display:none}}
+@media(max-width:520px){.top{gap:12px}.brand small{display:none}.section-head{display:block}.section-head p{margin-top:8px}.facts{grid-template-columns:1fr}.facts div{border-left:0;border-top:1px solid var(--line)}.facts div:first-child{border-top:0}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top shell">
+  <a class="brand" href="./"><img src="logo.png" alt="" width="32" height="32"><span><b>NFA Hub</b><small>локальный радар · nfaaccounts.com</small></span></a>
+  <nav class="nav" aria-label="Навигация"><a href="#features">Возможности</a><a href="#privacy">Данные</a><a href="https://github.com/kyomi-ml/nfa-hub">GitHub</a><a class="btn primary" href="https://github.com/kyomi-ml/nfa-hub/releases/latest">Скачать MSI</a></nav>
+</header>
+<main class="shell">
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Windows · local-first · MIT</p>
+      <h1>Ночной радар выгодных NFA-аккаунтов</h1>
+      <p class="lead">Собирает каталог nfaaccounts.com, считает цену за $1 и показывает медиану рядом с каждым лотом. Watchlist, заказы, бонусы и бэкапы — на одном компьютере.</p>
+      <div class="actions"><a class="btn primary" href="https://github.com/kyomi-ml/nfa-hub/releases/latest">Скачать MSI для Windows</a><a class="btn" href="https://github.com/kyomi-ml/nfa-hub">Исходный код</a></div>
+      <p class="meta">Windows 10/11 · один EXE · без аккаунта и облака</p>
+      <p class="signal"><i></i>медианная линейка — подпись продукта</p>
+    </div>
+    <figure class="preview">
+      <div class="preview-bar"><span>NFA Hub</span><span>подходящие аккаунты</span></div>
+      <img src="screenshots/matches.png" width="1440" height="1000" alt="Окно NFA Hub с карточками подходящих аккаунтов и медианной линейкой">
+    </figure>
+  </section>
+  <section class="section" id="features">
+    <div class="section-head"><h2>Что внутри</h2><p>Не витрина ради витрины: каждый экран относится к решению — что купить и когда.</p></div>
+    <ul class="features">
+      <li><b>01</b><div><h3>Каталог и медиана</h3><p>Цена, баланс, цена за $1, скидка и место лота относительно медианы каталога.</p></div></li>
+      <li><b>02</b><div><h3>Watchlist и метки</h3><p>Цель по цене, заметки, избранное, скрытие и сравнение до трёх аккаунтов.</p></div></li>
+      <li><b>03</b><div><h3>Покупка и заказы</h3><p>Предпросмотр, выбор покупателя, история, возвраты, замена и гарантийный таймер.</p></div></li>
+      <li><b>04</b><div><h3>Бонусы и токены</h3><p>Ежедневные бонусы и health токенов; user_token шифруется Windows DPAPI.</p></div></li>
+      <li><b>05</b><div><h3>Свои данные</h3><p>SQLite, AES-256-GCM бэкапы, экспорт настроек и перенос вручную — без облачного аккаунта.</p></div></li>
+      <li><b>06</b><div><h3>Обновления с подписью</h3><p>MSI проверяется по SHA-256; установка и перезапуск из админки.</p></div></li>
+    </ul>
+    <div class="facts"><div><b>11</b><span>юнит- и интеграционных тестов</span></div><div><b>5</b><span>Playwright-сценариев</span></div><div><b>2.3.1</b><span>текущий релиз</span></div><div><b>MIT</b><span>открытый код</span></div></div>
+  </section>
+  <section class="section" id="privacy">
+    <div class="section-head"><h2>Без облака и логина</h2><p>Сервер слушает только 127.0.0.1. Закрыл последнее окно — процесс остановился.</p></div>
+    <div class="facts"><div><b>127.0.0.1</b><span>только loopback по умолчанию</span></div><div><b>DPAPI</b><span>токены не лежат открытым текстом</span></div><div><b>AES-256-GCM</b><span>бэкапы с ключом в DPAPI</span></div><div><b>8 с</b><span>автостоп после последнего окна</span></div></div>
+  </section>
+  <section class="closing">
+    <div><h2>Поставить на ночной стол</h2><p>Скачай MSI, запусти ярлык из меню «Пуск» и добавь фильтр. Каталог соберётся сам.</p></div>
+    <div class="actions"><a class="btn primary" href="https://github.com/kyomi-ml/nfa-hub/releases/latest">Скачать NFA Hub</a><a class="btn" href="https://github.com/kyomi-ml/nfa-hub/releases">Все релизы</a></div>
+  </section>
+</main>
+<footer class="foot shell"><span>NFA Hub · Windows · MIT · не связан с nfaaccounts.com</span><span class="credit">дизайн-проход: unslop by @heydamir · CC BY 4.0</span></footer>
+</body>
+</html>

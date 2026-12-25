@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/kyomi-ml/nfa-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/kyomi-ml/nfa-hub/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/kyomi-ml/nfa-hub?sort=semver)](https://github.com/kyomi-ml/nfa-hub/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Node](https://img.shields.io/badge/node-%3E%3D24-3c873a?logo=node.js&logoColor=white)](https://nodejs.org) [![Windows](https://img.shields.io/badge/platform-Windows-0078d4?logo=windows)](https://www.microsoft.com/windows)
 
-[Сайт](https://kyomi-ml.github.io/nfa-hub/) · [English](README.en.md) · [Архитектура](docs/ARCHITECTURE.md) · [FAQ](docs/FAQ.md) · [Безопасность](SECURITY.md) · [Участие](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Privacy](PRIVACY.md)
+[Сайт](https://kyomi-ml.github.io/nfa-hub/) · [English](README.en.md) · [Дизайн](docs/DESIGN.md) · [Архитектура](docs/ARCHITECTURE.md) · [FAQ](docs/FAQ.md) · [Безопасность](SECURITY.md) · [Участие](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Privacy](PRIVACY.md)
 
 ---
 
@@ -14,9 +14,7 @@
 
 ![Первичная настройка](docs/screenshots/onboarding.png)
 
-![Идёт поиск по каталогу](docs/screenshots/scan.png)
-
-![Подходящие аккаунты](docs/screenshots/matches.png)
+![Каталог аккаунтов](docs/screenshots/catalog.png)
 
 Демо-режим без сети и без диска: `start-demo.bat` (4 тестовых лота, порт 3101, отдельные `.demo-data` / `.demo-config`).
 

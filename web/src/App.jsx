@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { GlassStyles } from './components/liquid-glass';
-import { Sky } from './Sky.jsx';
 import { api } from './ui.jsx';
 import { Onboarding } from './Auth.jsx';
 import Dashboard from './Dashboard.jsx';
@@ -30,7 +29,6 @@ export default function App() {
   return (
     <>
       <GlassStyles />
-      <Sky />
       <div className="app">
         {phase === 'loading' ? (
           <div className="empty" style={{ marginTop: '22vh' }}>
