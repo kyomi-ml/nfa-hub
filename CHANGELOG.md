@@ -2,6 +2,10 @@
 
 ## 2.4.1 — 2026-12-25
 
+### Documentation
+- Complete docs set in `docs/`: user guide, configuration, HTTP API, SQLite schema, development, testing, troubleshooting, Rust pilot report. README/FAQ/security/privacy updated for 2.4.1.
+- Included the experimental Rust pilot sources (`rust/nfa-core-rs`, `scripts/rust-pilot.mjs`) and report; fixed `npm run check`.
+
 ### Fixed
 - Portable EXE crashed with "Bad payload length" after Authenticode signing. The launcher now finds the payload before the PE certificate table and accounts for 8-byte alignment padding.
 - Release workflow signs exe helpers before building MSI, so the installed EXE is signed too; added signed-portable smoke test.

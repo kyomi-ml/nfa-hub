@@ -60,7 +60,7 @@ Release (`v*`) — `.github/workflows/release.yml`: lint → test → web build 
 - `npm run format:check` — Prettier.
 - `npm run live:check` — read-only проверка реального `user_token`: `NFA_LIVE_TOKEN=... npm run live:check` (читает `/api/user/me`, `/api/community/me`, первые заказы; ничего не меняет). Не запускай в CI с реальным токеном без секрета.
 - `node scripts/check-portable.mjs dist/NFA-Hub.exe` — проверяет PE certificate table, padding и ZIP-header встроенного payload; обязателен после подписи portable EXE.
-- Tests 11 unit + 5 E2E; smoke подписанного EXE выполняется только в release workflow (на Windows runner).
+- 11 unit/integration-тестов и 5 E2E-сценариев; smoke подписанного EXE выполняется только в release workflow (на Windows runner).
 
 ## Что добавлять
 
