@@ -15,12 +15,13 @@ function searchText(raw) {
 
 // Уведомления по сохранённым поискам: что нового появилось в каталоге с прошлой проверки.
 export function checkSavedSearchAlerts(now = Date.now()) {
-  let prefs = {};
+  let prefs = null;
   try {
-    prefs = JSON.parse(getMeta('ui_prefs', '{}')) || {};
+    prefs = JSON.parse(getMeta('ui_prefs', '{}'));
   } catch {
-    prefs = {};
+    /* ignore */
   }
+  if (!prefs || typeof prefs !== 'object') prefs = {};
   const searches = (Array.isArray(prefs.savedSearches) ? prefs.savedSearches : []).filter((s) => s && String(s.q || '').trim());
   if (!searches.length) {
     setMeta('search_alerts_at', String(now));
